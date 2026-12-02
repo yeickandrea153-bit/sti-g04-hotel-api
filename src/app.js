@@ -5,6 +5,7 @@ import { registrarSolicitud } from "./middlewares/registrarSolicitud.js";
 import { noEncontrado, manejadorErrores } from "./middlewares/errores.js";
 import authRoutes from "./routes/auth.routes.js";
 import habitacionesRoutes from "./routes/habitaciones.routes.js";
+import clientesRoutes from "./routes/clientes.routes.js";
 import docsRoutes from "./routes/docs.routes.js";
 
 const app = express();
@@ -26,7 +27,8 @@ app.use(express.json());
 // 4. Rutas de negocio y documentación
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/habitaciones", habitacionesRoutes);
-// (Los integrantes agregarán aquí: /api/v1/tipos_habitacion, /api/v1/servicios, /api/v1/clientes)
+app.use("/api/v1/clientes", clientesRoutes);
+// (Los demás integrantes agregarán aquí: /api/v1/tipos_habitacion, /api/v1/servicios)
 app.use("/api-docs", docsRoutes);
 
 // 5. Ruta inexistente (404)

@@ -235,6 +235,135 @@ components:
           maxLength: 255
           example: Actualización rápida de estado operativo
 
+    Cliente:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        documento:
+          type: string
+          maxLength: 20
+          example: "72458190"
+        nombres:
+          type: string
+          maxLength: 100
+          example: Carlos Eduardo
+        apellidos:
+          type: string
+          maxLength: 100
+          example: Mendoza Ríos
+        telefono:
+          type: string
+          maxLength: 20
+          example: "952114780"
+        correo:
+          type: string
+          maxLength: 120
+          example: carlos.mendoza@gmail.com
+        nacionalidad:
+          type: string
+          maxLength: 60
+          example: Peruana
+        activo:
+          type: integer
+          enum: [0, 1]
+          example: 1
+
+    ListaClientes:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 10
+        totalPaginas:
+          type: integer
+          example: 2
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cliente"
+
+    ResumenCliente:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        documento:
+          type: string
+          example: "72458190"
+        nombres:
+          type: string
+          example: Carlos Eduardo
+        apellidos:
+          type: string
+          example: Mendoza Ríos
+
+    ClienteEntrada:
+      type: object
+      required: [documento, nombres, apellidos, telefono, correo, nacionalidad]
+      properties:
+        documento:
+          type: string
+          maxLength: 20
+          example: "74859612"
+        nombres:
+          type: string
+          maxLength: 100
+          example: Valeria Sofía
+        apellidos:
+          type: string
+          maxLength: 100
+          example: Quispe Mamani
+        telefono:
+          type: string
+          maxLength: 20
+          example: "956874123"
+        correo:
+          type: string
+          maxLength: 120
+          example: valeria.quispe@gmail.com
+        nacionalidad:
+          type: string
+          maxLength: 60
+          example: Peruana
+
+    ClienteParcial:
+      type: object
+      minProperties: 1
+      properties:
+        documento:
+          type: string
+          maxLength: 20
+          example: "74859612"
+        nombres:
+          type: string
+          maxLength: 100
+          example: Valeria Sofía
+        apellidos:
+          type: string
+          maxLength: 100
+          example: Quispe Mamani
+        telefono:
+          type: string
+          maxLength: 20
+          example: "999888777"
+        correo:
+          type: string
+          maxLength: 120
+          example: valeria.nueva@gmail.com
+        nacionalidad:
+          type: string
+          maxLength: 60
+          example: Peruana
+
 paths:
   /auth/login:
     post:
@@ -545,6 +674,285 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /clientes:
+    get:
+      tags: [Clientes]
+      summary: Listar clientes activos con búsqueda y paginación
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: buscar
+          schema:
+            type: string
+          description: Filtra por documento, nombres, apellidos, teléfono, correo o nacionalidad
+        - in: query
+          name: pagina
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limite
+          schema:
+            type: integer
+            default: 5
+            maximum: 50
+      responses:
+        "200":
+          description: Lista paginada de clientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaClientes"
+        "400":
+          description: Parámetros de paginación o búsqueda inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    post:
+      tags: [Clientes]
+      summary: Registrar un nuevo cliente (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClienteEntrada"
+      responses:
+        "201":
+          description: Cliente registrado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El documento del cliente ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /clientes/resumen:
+    get:
+      tags: [Clientes]
+      summary: Listado resumido de clientes activos para selectores
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista resumida de clientes activos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResumenCliente"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /clientes/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: ID del cliente
+    get:
+      tags: [Clientes]
+      summary: Consultar cliente por ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Detalle del cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cliente"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    put:
+      tags: [Clientes]
+      summary: Actualizar completamente un cliente (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClienteEntrada"
+      responses:
+        "200":
+          description: Cliente actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos o ID inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El documento del cliente ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    patch:
+      tags: [Clientes]
+      summary: Actualizar parcialmente un cliente (ADMIN u OPERADOR)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClienteParcial"
+      responses:
+        "200":
+          description: Cliente actualizado parcialmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos, campos no permitidos o cuerpo vacío
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El documento del cliente ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    delete:
+      tags: [Clientes]
+      summary: Eliminar lógicamente un cliente (solo ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Cliente eliminado correctamente (activo = 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cliente no encontrado
           content:
             application/json:
               schema:

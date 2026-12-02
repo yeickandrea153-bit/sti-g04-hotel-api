@@ -187,10 +187,95 @@
 
       <!-- PESTAÑA 4: CLIENTES (Ricardo) -->
       <div id="tab-clientes" class="panel-tab d-none">
-        <div class="card shadow-sm">
-          <div class="card-header fw-semibold bg-white">Clientes / Huéspedes — Integrante: Ricardo Jesús Vargas Muñoz</div>
-          <div class="card-body text-body-secondary">
-            Módulo reservado para el recurso <code>/api/v1/clientes</code> (rama <code>recurso-clientes</code>).
+        <div class="row g-4">
+          <!-- Formulario Crear / Editar (solo ADMIN) -->
+          <div class="col-lg-4" id="bloque-form-cliente">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span id="titulo-form-cli">Registrar cliente</span>
+                <button id="btn-cancelar-cli" type="button" class="btn btn-link btn-sm d-none p-0">Cancelar</button>
+              </div>
+              <div class="card-body">
+                <form id="form-cliente">
+                  <input type="hidden" id="cli-id">
+                  <div class="mb-2">
+                    <label for="cli-documento" class="form-label form-label-sm">Documento (DNI/CE/Pasaporte)</label>
+                    <input id="cli-documento" type="text" class="form-control form-control-sm" placeholder="Ej. 74859612">
+                  </div>
+                  <div class="mb-2">
+                    <label for="cli-nombres" class="form-label form-label-sm">Nombres</label>
+                    <input id="cli-nombres" type="text" class="form-control form-control-sm" placeholder="Ej. Valeria Sofía">
+                  </div>
+                  <div class="mb-2">
+                    <label for="cli-apellidos" class="form-label form-label-sm">Apellidos</label>
+                    <input id="cli-apellidos" type="text" class="form-control form-control-sm" placeholder="Ej. Quispe Mamani">
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label for="cli-telefono" class="form-label form-label-sm">Teléfono</label>
+                      <input id="cli-telefono" type="text" class="form-control form-control-sm" placeholder="956874123">
+                    </div>
+                    <div class="col-6">
+                      <label for="cli-nacionalidad" class="form-label form-label-sm">Nacionalidad</label>
+                      <input id="cli-nacionalidad" type="text" class="form-control form-control-sm" placeholder="Peruana">
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="cli-correo" class="form-label form-label-sm">Correo electrónico</label>
+                    <input id="cli-correo" type="email" class="form-control form-control-sm" placeholder="valeria@gmail.com">
+                  </div>
+                  <button id="btn-guardar-cli" type="submit" class="btn btn-success btn-sm w-100">Guardar cliente</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado, Selector Resumen, Buscador y Paginación -->
+          <div class="col-lg-8" id="bloque-tabla-clientes">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span>Listado de clientes / huéspedes</span>
+                <span id="badge-total-cli" class="badge text-bg-secondary">0 registros</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-2 mb-3">
+                  <div class="col-md-5">
+                    <select id="cli-resumen-select" class="form-select form-select-sm" title="Resumen rápido de clientes (/clientes/resumen)">
+                      <option value="">Resumen rápido de clientes...</option>
+                    </select>
+                  </div>
+                  <div class="col-md-7">
+                    <div class="input-group input-group-sm">
+                      <input id="buscar-cli" type="text" class="form-control" placeholder="Buscar por documento, nombre, correo o país...">
+                      <button id="btn-buscar-cli" class="btn btn-outline-primary" type="button">Buscar</button>
+                      <button id="btn-limpiar-cli" class="btn btn-outline-secondary" type="button">Limpiar</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table id="tabla-clientes" class="table table-bordered table-hover table-sm align-middle mb-3">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Documento</th>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th>Nacionalidad</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                  <button id="btn-anterior-cli" type="button" class="btn btn-outline-secondary btn-sm">Anterior</button>
+                  <span id="info-pagina-cli" class="small text-body-secondary">Página 1 de 1</span>
+                  <button id="btn-siguiente-cli" type="button" class="btn btn-outline-secondary btn-sm">Siguiente</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
