@@ -1,0 +1,551 @@
+openapi: 3.0.3
+info:
+  title: API REST — Sistema de Gestión Hotelera 'Hotel Punta Azul' (Grupo 04)
+  version: 1.0.0
+  description: >-
+    API REST oficial del Grupo 04 (IESP Vigil — APSTI VI Semestre 2026-II) para la
+    gestión integral del Hotel Punta Azul: autenticación JWT, habitaciones, tipos de
+    habitación, servicios del hotel y clientes/huéspedes.
+  contact:
+    name: Marco Antonio Aroata Coaquira (Coordinador G04)
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Servidor local de desarrollo
+tags:
+  - name: Autenticación
+    description: Inicio de sesión y obtención del token JWT
+  - name: Habitaciones
+    description: Gestión de habitaciones del hotel (Marco Antonio Aroata Coaquira)
+  - name: Tipos de Habitación
+    description: Categorías y tarifas base de habitaciones (Jhoel Cristian Huanacuni Chura)
+  - name: Servicios
+    description: Servicios adicionales ofrecidos por el hotel (Joseph Daniel Cuito Mendoza)
+  - name: Clientes
+    description: Registro de huéspedes y clientes del hotel (Ricardo Jesús Vargas Muñoz)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Credenciales:
+      type: object
+      required: [nombre_usuario, password]
+      properties:
+        nombre_usuario:
+          type: string
+          example: admin_g04
+        password:
+          type: string
+          format: password
+          example: Admin2026!
+
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        usuario:
+          type: string
+          example: admin_g04
+        nombre_completo:
+          type: string
+          example: Marco Antonio Aroata Coaquira
+        rol:
+          type: string
+          example: ADMIN
+
+    Mensaje:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: Operación realizada correctamente
+        id:
+          type: integer
+          example: 13
+
+    Error:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: Datos inválidos
+        errores:
+          type: array
+          items:
+            type: string
+          example:
+            - El número de habitación es obligatorio
+            - precio_noche debe ser un número mayor a 0
+
+    Habitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        numero:
+          type: string
+          maxLength: 10
+          example: "101"
+        tipo_id:
+          type: integer
+          example: 1
+        tipo_codigo:
+          type: string
+          example: IND-EST
+        tipo_nombre:
+          type: string
+          example: Individual Estándar
+        piso:
+          type: integer
+          example: 1
+        precio_noche:
+          type: number
+          format: float
+          example: 120.00
+        estado:
+          type: string
+          enum: [DISPONIBLE, OCUPADA, MANTENIMIENTO, LIMPIEZA]
+          example: DISPONIBLE
+        vista:
+          type: string
+          maxLength: 60
+          example: Jardín Interior
+        descripcion:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Habitación individual tranquila en primer piso cerca de recepción
+        activo:
+          type: integer
+          enum: [0, 1]
+          example: 1
+
+    ListaHabitaciones:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 12
+        totalPaginas:
+          type: integer
+          example: 3
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Habitacion"
+
+    ResumenHabitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        numero:
+          type: string
+          example: "101"
+        estado:
+          type: string
+          example: DISPONIBLE
+        descripcion:
+          type: string
+          nullable: true
+          example: Habitación individual tranquila en primer piso cerca de recepción
+        tipo_nombre:
+          type: string
+          example: Individual Estándar
+
+    HabitacionEntrada:
+      type: object
+      required: [numero, tipo_id, piso, precio_noche, vista]
+      properties:
+        numero:
+          type: string
+          maxLength: 10
+          example: "502"
+        tipo_id:
+          type: integer
+          minimum: 1
+          example: 8
+        piso:
+          type: integer
+          minimum: 1
+          maximum: 50
+          example: 5
+        precio_noche:
+          type: number
+          minimum: 0.01
+          example: 540.00
+        estado:
+          type: string
+          enum: [DISPONIBLE, OCUPADA, MANTENIMIENTO, LIMPIEZA]
+          example: DISPONIBLE
+        vista:
+          type: string
+          maxLength: 60
+          example: Mar Panorámica
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Suite con terraza privada orientada al atardecer
+
+    HabitacionParcial:
+      type: object
+      minProperties: 1
+      properties:
+        numero:
+          type: string
+          maxLength: 10
+          example: "502"
+        tipo_id:
+          type: integer
+          minimum: 1
+          example: 8
+        piso:
+          type: integer
+          minimum: 1
+          maximum: 50
+          example: 5
+        precio_noche:
+          type: number
+          minimum: 0.01
+          example: 560.00
+        estado:
+          type: string
+          enum: [DISPONIBLE, OCUPADA, MANTENIMIENTO, LIMPIEZA]
+          example: LIMPIEZA
+        vista:
+          type: string
+          maxLength: 60
+          example: Mar Panorámica
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Actualización rápida de estado operativo
+
+paths:
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión y obtener token JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credenciales"
+      responses:
+        "200":
+          description: Credenciales válidas, retorna JWT y rol
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+        "400":
+          description: Faltan nombre_usuario o password o están vacíos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /habitaciones:
+    get:
+      tags: [Habitaciones]
+      summary: Listar habitaciones activas con búsqueda y paginación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: buscar
+          in: query
+          description: Texto a buscar en número, vista, estado, descripción o tipo
+          schema:
+            type: string
+            example: Mar
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limite
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+      responses:
+        "200":
+          description: Página de habitaciones activas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaHabitaciones"
+        "400":
+          description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    post:
+      tags: [Habitaciones]
+      summary: Registrar una nueva habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HabitacionEntrada"
+      responses:
+        "201":
+          description: Habitación registrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos o tipo_id inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El número de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /habitaciones/resumen:
+    get:
+      tags: [Habitaciones]
+      summary: Obtener lista resumida de habitaciones activas sin paginar
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista resumida de habitaciones activas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResumenHabitacion"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /habitaciones/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico de la habitación
+        schema:
+          type: integer
+          minimum: 1
+
+    get:
+      tags: [Habitaciones]
+      summary: Consultar una habitación activa por su ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Habitación encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Habitacion"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    put:
+      tags: [Habitaciones]
+      summary: Actualizar completamente una habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HabitacionEntrada"
+      responses:
+        "200":
+          description: Habitación actualizada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos o ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El número de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    patch:
+      tags: [Habitaciones]
+      summary: Actualizar parcialmente una habitación (ADMIN u OPERADOR)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HabitacionParcial"
+      responses:
+        "200":
+          description: Habitación actualizada parcialmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos, campos no permitidos o cuerpo vacío
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El número de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    delete:
+      tags: [Habitaciones]
+      summary: Eliminar lógicamente una habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Habitación eliminada correctamente (activo = 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"

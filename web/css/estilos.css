@@ -1,0 +1,16 @@
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.badge-estado {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+#tabla-habitaciones td {
+  font-size: 0.875rem;
+}
+
+.acciones-celda {
+  white-space: nowrap;
+}
