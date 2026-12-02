@@ -10,6 +10,10 @@ let paginaActual = 1;
 let totalPaginas = 1;
 let busquedaActual = "";
 
+let paginaServicios = 1;
+let totalPaginasServicios = 1;
+let busquedaServicios = "";
+
 // Respaldo temporal de tipos mientras se integra /api/v1/tipos_habitacion/resumen
 const TIPOS_RESPALDO = [
   { id: 1, codigo: "IND-EST", nombre: "Individual Estándar" },
@@ -66,13 +70,19 @@ function cerrarSesion(mensaje = null, codigo = null) {
 function aplicarPermisosPorRol() {
   const bloqueForm = document.querySelector("#bloque-form-habitacion");
   const bloqueTabla = document.querySelector("#bloque-tabla-habitaciones");
+  const bloqueFormSrv = document.querySelector("#bloque-form-servicio");
+  const bloqueTablaSrv = document.querySelector("#bloque-tabla-servicios");
 
   if (esAdmin()) {
     bloqueForm.classList.remove("d-none");
     bloqueTabla.className = "col-lg-8";
+    bloqueFormSrv.classList.remove("d-none");
+    bloqueTablaSrv.className = "col-lg-8";
   } else {
     bloqueForm.classList.add("d-none");
     bloqueTabla.className = "col-12";
+    bloqueFormSrv.classList.add("d-none");
+    bloqueTablaSrv.className = "col-12";
   }
 }
 
@@ -89,6 +99,8 @@ async function mostrarPanel() {
   aplicarPermisosPorRol();
   await cargarTiposHabitacion();
   await cargarHabitaciones();
+  await cargarResumenServicios();
+  await cargarServicios();
 }
 
 // Helper centralizado para detectar 401 automáticamente en cualquier fetch
@@ -408,10 +420,276 @@ async function eliminarHabitacion(h) {
   }
 }
 
+// --------------------- CRUD Servicios (Joseph Daniel Cuito Mendoza) ---------------------
+
+async function cargarResumenServicios() {
+  try {
+    const res = await fetchApi("/servicios/resumen");
+    if (!res) return;
+
+    const select = document.querySelector("#select-resumen-srv");
+    select.innerHTML = "";
+
+    if (!res.ok || !Array.isArray(res.datos.datos)) return;
+
+    for (const s of res.datos.datos) {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = `${s.codigo} - ${s.nombre} (S/ ${Number(s.precio).toFixed(2)})`;
+      select.append(opt);
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function verDetalleServicio() {
+  const id = document.querySelector("#select-resumen-srv").value;
+  if (!id) return;
+
+  try {
+    const res = await fetchApi(`/servicios/${id}`);
+    if (!res) return;
+
+    if (res.ok) {
+      const s = res.datos;
+      mostrarAlerta(
+        null,
+        `${s.nombre} | ${s.categoria} | S/ ${Number(s.precio).toFixed(2)} | ${s.horario} — ${s.descripcion}`,
+        "info"
+      );
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje || "No se pudo consultar el servicio", "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar servicio", "danger");
+  }
+}
+
+function pintarTablaServicios(servicios) {
+  const tbody = document.querySelector("#tabla-servicios tbody");
+  tbody.innerHTML = "";
+
+  if (servicios.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "text-center text-body-secondary py-3";
+    td.textContent = "No se encontraron servicios.";
+    tr.append(td);
+    tbody.append(tr);
+    return;
+  }
+
+  for (const s of servicios) {
+    const tr = document.createElement("tr");
+
+    const tdCod = document.createElement("td");
+    tdCod.className = "fw-semibold";
+    tdCod.textContent = s.codigo;
+
+    const tdNom = document.createElement("td");
+    tdNom.textContent = s.nombre;
+
+    const tdCat = document.createElement("td");
+    tdCat.textContent = s.categoria;
+
+    const tdPrecio = document.createElement("td");
+    tdPrecio.textContent = Number(s.precio).toFixed(2);
+
+    const tdHorario = document.createElement("td");
+    tdHorario.textContent = s.horario;
+
+    const tdAcciones = document.createElement("td");
+    tdAcciones.className = "acciones-celda";
+
+    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
+    const btnPatch = document.createElement("button");
+    btnPatch.type = "button";
+    btnPatch.className = "btn btn-outline-warning btn-sm me-1";
+    btnPatch.textContent = "Precio/Horario";
+    btnPatch.addEventListener("click", () => cambiarRapidoServicio(s));
+    tdAcciones.append(btnPatch);
+
+    // Botones PUT y DELETE solo visibles para ADMIN
+    if (esAdmin()) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn btn-outline-primary btn-sm me-1";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => cargarServicioEnFormulario(s));
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.className = "btn btn-outline-danger btn-sm";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => eliminarServicio(s));
+
+      tdAcciones.append(btnEditar, btnEliminar);
+    }
+
+    tr.append(tdCod, tdNom, tdCat, tdPrecio, tdHorario, tdAcciones);
+    tbody.append(tr);
+  }
+}
+
+async function cargarServicios() {
+  try {
+    const query = `?buscar=${encodeURIComponent(busquedaServicios)}&pagina=${paginaServicios}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/servicios${query}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar servicios", "danger");
+      return;
+    }
+
+    totalPaginasServicios = res.datos.totalPaginas || 1;
+    pintarTablaServicios(res.datos.datos || []);
+
+    document.querySelector("#badge-total-srv").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-srv").textContent = `Página ${res.datos.pagina} de ${totalPaginasServicios}`;
+    document.querySelector("#btn-anterior-srv").disabled = paginaServicios <= 1;
+    document.querySelector("#btn-siguiente-srv").disabled = paginaServicios >= totalPaginasServicios;
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar servicios", "danger");
+  }
+}
+
+function cargarServicioEnFormulario(s) {
+  document.querySelector("#srv-id").value = s.id;
+  document.querySelector("#srv-codigo").value = s.codigo;
+  document.querySelector("#srv-nombre").value = s.nombre;
+  document.querySelector("#srv-categoria").value = s.categoria;
+  document.querySelector("#srv-precio").value = s.precio;
+  document.querySelector("#srv-horario").value = s.horario;
+  document.querySelector("#srv-descripcion").value = s.descripcion || "";
+
+  document.querySelector("#titulo-form-srv").textContent = `Editar servicio ${s.codigo} (PUT)`;
+  document.querySelector("#btn-guardar-srv").textContent = "Actualizar servicio";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-srv").classList.remove("d-none");
+}
+
+function resetFormularioServicio() {
+  document.querySelector("#form-servicio").reset();
+  document.querySelector("#srv-id").value = "";
+  document.querySelector("#titulo-form-srv").textContent = "Registrar servicio";
+  document.querySelector("#btn-guardar-srv").textContent = "Guardar servicio";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-srv").classList.add("d-none");
+}
+
+async function guardarServicio(evento) {
+  evento.preventDefault();
+
+  const id = document.querySelector("#srv-id").value;
+  const cuerpo = {
+    codigo: document.querySelector("#srv-codigo").value.trim(),
+    nombre: document.querySelector("#srv-nombre").value.trim(),
+    categoria: document.querySelector("#srv-categoria").value.trim(),
+    precio: Number(document.querySelector("#srv-precio").value),
+    horario: document.querySelector("#srv-horario").value.trim(),
+    descripcion: document.querySelector("#srv-descripcion").value.trim()
+  };
+
+  const metodo = id ? "PUT" : "POST";
+  const ruta = id ? `/servicios/${id}` : "/servicios";
+
+  try {
+    const res = await fetchApi(ruta, {
+      method: metodo,
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioServicio();
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar servicio", "danger");
+  }
+}
+
+async function cambiarRapidoServicio(s) {
+  const nuevoPrecioStr = prompt(
+    `Cambio rápido (PATCH) para servicio ${s.codigo} (${s.nombre}).\nNuevo precio (S/):`,
+    String(s.precio)
+  );
+  if (nuevoPrecioStr === null) return;
+
+  const nuevoHorario = prompt(
+    `Nuevo horario para servicio ${s.codigo} (deja igual si no cambia):`,
+    s.horario
+  );
+  if (nuevoHorario === null) return;
+
+  const cuerpo = {
+    precio: Number(nuevoPrecioStr),
+    horario: nuevoHorario.trim()
+  };
+
+  try {
+    const res = await fetchApi(`/servicios/${s.id}`, {
+      method: "PATCH",
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar servicio", "danger");
+  }
+}
+
+async function eliminarServicio(s) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el servicio ${s.codigo} (${s.nombre})?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetchApi(`/servicios/${s.id}`, { method: "DELETE" });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar servicio", "danger");
+  }
+}
+
 // --------------------- Navegación de Pestañas y Eventos ---------------------
 
 document.querySelectorAll("#menu-pestanas .nav-link").forEach((boton) => {
   boton.addEventListener("click", () => {
+    ocultarAlerta();
     document.querySelectorAll("#menu-pestanas .nav-link").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".panel-tab").forEach((p) => p.classList.add("d-none"));
 
@@ -449,6 +727,37 @@ document.querySelector("#btn-siguiente-hab").addEventListener("click", () => {
   if (paginaActual < totalPaginas) {
     paginaActual++;
     cargarHabitaciones();
+  }
+});
+
+document.querySelector("#form-servicio").addEventListener("submit", guardarServicio);
+document.querySelector("#btn-cancelar-edicion-srv").addEventListener("click", resetFormularioServicio);
+document.querySelector("#btn-ver-srv").addEventListener("click", verDetalleServicio);
+
+document.querySelector("#btn-buscar-srv").addEventListener("click", () => {
+  busquedaServicios = document.querySelector("#buscar-srv").value.trim();
+  paginaServicios = 1;
+  cargarServicios();
+});
+
+document.querySelector("#btn-limpiar-srv").addEventListener("click", () => {
+  document.querySelector("#buscar-srv").value = "";
+  busquedaServicios = "";
+  paginaServicios = 1;
+  cargarServicios();
+});
+
+document.querySelector("#btn-anterior-srv").addEventListener("click", () => {
+  if (paginaServicios > 1) {
+    paginaServicios--;
+    cargarServicios();
+  }
+});
+
+document.querySelector("#btn-siguiente-srv").addEventListener("click", () => {
+  if (paginaServicios < totalPaginasServicios) {
+    paginaServicios++;
+    cargarServicios();
   }
 });
 
