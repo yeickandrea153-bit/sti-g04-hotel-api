@@ -10,6 +10,10 @@ let paginaActual = 1;
 let totalPaginas = 1;
 let busquedaActual = "";
 
+let paginaActualTipos = 1;
+let totalPaginasTipos = 1;
+let busquedaActualTipos = "";
+
 // Respaldo temporal de tipos mientras se integra /api/v1/tipos_habitacion/resumen
 const TIPOS_RESPALDO = [
   { id: 1, codigo: "IND-EST", nombre: "Individual Estándar" },
@@ -66,13 +70,19 @@ function cerrarSesion(mensaje = null, codigo = null) {
 function aplicarPermisosPorRol() {
   const bloqueForm = document.querySelector("#bloque-form-habitacion");
   const bloqueTabla = document.querySelector("#bloque-tabla-habitaciones");
+  const bloqueFormTipo = document.querySelector("#bloque-form-tipo");
+  const bloqueTablaTipos = document.querySelector("#bloque-tabla-tipos");
 
   if (esAdmin()) {
     bloqueForm.classList.remove("d-none");
     bloqueTabla.className = "col-lg-8";
+    bloqueFormTipo.classList.remove("d-none");
+    bloqueTablaTipos.className = "col-lg-8";
   } else {
     bloqueForm.classList.add("d-none");
     bloqueTabla.className = "col-12";
+    bloqueFormTipo.classList.add("d-none");
+    bloqueTablaTipos.className = "col-12";
   }
 }
 
@@ -89,6 +99,7 @@ async function mostrarPanel() {
   aplicarPermisosPorRol();
   await cargarTiposHabitacion();
   await cargarHabitaciones();
+  await cargarTiposHabitacionTabla();
 }
 
 // Helper centralizado para detectar 401 automáticamente en cualquier fetch
@@ -152,13 +163,28 @@ async function iniciarSesion(evento) {
 // --------------------- Tipos de Habitación (<select>) ---------------------
 
 function poblarSelectTipos(lista) {
-  const select = document.querySelector("#hab-tipo");
-  select.innerHTML = "";
+  const selectHab = document.querySelector("#hab-tipo");
+  const selectResumen = document.querySelector("#select-resumen-tipos");
+
+  selectHab.innerHTML = "";
+  if (selectResumen) {
+    selectResumen.innerHTML = "";
+    const optResumen = document.createElement("option");
+    optResumen.value = "";
+    optResumen.textContent = `Resumen (/resumen): ${lista.length} tipos activos`;
+    selectResumen.append(optResumen);
+  }
+
   for (const tipo of lista) {
     const opt = document.createElement("option");
     opt.value = tipo.id;
     opt.textContent = `${tipo.codigo ? tipo.codigo + " - " : ""}${tipo.nombre}`;
-    select.append(opt);
+    selectHab.append(opt);
+
+    if (selectResumen) {
+      const opt2 = opt.cloneNode(true);
+      selectResumen.append(opt2);
+    }
   }
 }
 
@@ -408,6 +434,224 @@ async function eliminarHabitacion(h) {
   }
 }
 
+// --------------------- CRUD Tipos de Habitación (Jhoel) ---------------------
+
+function pintarTablaTipos(tipos) {
+  const tbody = document.querySelector("#tabla-tipos tbody");
+  tbody.innerHTML = "";
+
+  if (tipos.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "text-center text-body-secondary py-3";
+    td.textContent = "No se encontraron tipos de habitación.";
+    tr.append(td);
+    tbody.append(tr);
+    return;
+  }
+
+  for (const t of tipos) {
+    const tr = document.createElement("tr");
+
+    const tdCodigo = document.createElement("td");
+    tdCodigo.className = "fw-semibold";
+    tdCodigo.textContent = t.codigo;
+
+    const tdNombre = document.createElement("td");
+    tdNombre.textContent = t.nombre;
+
+    const tdCapacidad = document.createElement("td");
+    tdCapacidad.textContent = `${t.capacidad_maxima} pers.`;
+
+    const tdTarifa = document.createElement("td");
+    tdTarifa.textContent = Number(t.tarifa_base).toFixed(2);
+
+    const tdDesc = document.createElement("td");
+    tdDesc.textContent = t.descripcion;
+
+    const tdAcciones = document.createElement("td");
+    tdAcciones.className = "acciones-celda";
+
+    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
+    const btnPatch = document.createElement("button");
+    btnPatch.type = "button";
+    btnPatch.className = "btn btn-outline-warning btn-sm me-1";
+    btnPatch.textContent = "Tarifa/Cap.";
+    btnPatch.addEventListener("click", () => cambiarRapidoTipo(t));
+    tdAcciones.append(btnPatch);
+
+    // Botones PUT y DELETE solo visibles para ADMIN
+    if (esAdmin()) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn btn-outline-primary btn-sm me-1";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => cargarTipoEnFormulario(t));
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.className = "btn btn-outline-danger btn-sm";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => eliminarTipoHabitacion(t));
+
+      tdAcciones.append(btnEditar, btnEliminar);
+    }
+
+    tr.append(tdCodigo, tdNombre, tdCapacidad, tdTarifa, tdDesc, tdAcciones);
+    tbody.append(tr);
+  }
+}
+
+async function cargarTiposHabitacionTabla() {
+  try {
+    const query = `?buscar=${encodeURIComponent(busquedaActualTipos)}&pagina=${paginaActualTipos}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/tipos_habitacion${query}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar tipos de habitación", "danger");
+      return;
+    }
+
+    totalPaginasTipos = res.datos.totalPaginas || 1;
+    pintarTablaTipos(res.datos.datos || []);
+
+    document.querySelector("#badge-total-tipos").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-tipo").textContent = `Página ${res.datos.pagina} de ${totalPaginasTipos}`;
+    document.querySelector("#btn-anterior-tipo").disabled = paginaActualTipos <= 1;
+    document.querySelector("#btn-siguiente-tipo").disabled = paginaActualTipos >= totalPaginasTipos;
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar tipos de habitación", "danger");
+  }
+}
+
+function cargarTipoEnFormulario(t) {
+  document.querySelector("#tipo-id").value = t.id;
+  document.querySelector("#tipo-codigo").value = t.codigo;
+  document.querySelector("#tipo-nombre").value = t.nombre;
+  document.querySelector("#tipo-capacidad").value = t.capacidad_maxima;
+  document.querySelector("#tipo-tarifa").value = t.tarifa_base;
+  document.querySelector("#tipo-descripcion").value = t.descripcion || "";
+
+  document.querySelector("#titulo-form-tipo").textContent = `Editar tipo ${t.codigo} (PUT)`;
+  document.querySelector("#btn-guardar-tipo").textContent = "Actualizar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.remove("d-none");
+}
+
+function resetFormularioTipo() {
+  document.querySelector("#form-tipo").reset();
+  document.querySelector("#tipo-id").value = "";
+  document.querySelector("#titulo-form-tipo").textContent = "Registrar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").textContent = "Guardar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.add("d-none");
+}
+
+async function guardarTipoHabitacion(evento) {
+  evento.preventDefault();
+
+  const id = document.querySelector("#tipo-id").value;
+  const cuerpo = {
+    codigo: document.querySelector("#tipo-codigo").value.trim(),
+    nombre: document.querySelector("#tipo-nombre").value.trim(),
+    capacidad_maxima: Number(document.querySelector("#tipo-capacidad").value),
+    tarifa_base: Number(document.querySelector("#tipo-tarifa").value),
+    descripcion: document.querySelector("#tipo-descripcion").value.trim()
+  };
+
+  const metodo = id ? "PUT" : "POST";
+  const ruta = id ? `/tipos_habitacion/${id}` : "/tipos_habitacion";
+
+  try {
+    const res = await fetchApi(ruta, {
+      method: metodo,
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioTipo();
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar tipo de habitación", "danger");
+  }
+}
+
+async function cambiarRapidoTipo(t) {
+  const nuevaTarifaStr = prompt(
+    `Cambio rápido (PATCH) para ${t.codigo} (${t.nombre}).\nNueva tarifa base en S/:`,
+    String(t.tarifa_base)
+  );
+  if (nuevaTarifaStr === null) return;
+
+  const nuevaCapStr = prompt(
+    `Nueva capacidad máxima para ${t.codigo} (1 a 20):`,
+    String(t.capacidad_maxima)
+  );
+  if (nuevaCapStr === null) return;
+
+  const cuerpo = {
+    tarifa_base: Number(nuevaTarifaStr),
+    capacidad_maxima: Number(nuevaCapStr)
+  };
+
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, {
+      method: "PATCH",
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar tipo de habitación", "danger");
+  }
+}
+
+async function eliminarTipoHabitacion(t) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el tipo ${t.codigo} (${t.nombre})?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, { method: "DELETE" });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar tipo de habitación", "danger");
+  }
+}
+
 // --------------------- Navegación de Pestañas y Eventos ---------------------
 
 document.querySelectorAll("#menu-pestanas .nav-link").forEach((boton) => {
@@ -449,6 +693,36 @@ document.querySelector("#btn-siguiente-hab").addEventListener("click", () => {
   if (paginaActual < totalPaginas) {
     paginaActual++;
     cargarHabitaciones();
+  }
+});
+
+document.querySelector("#form-tipo").addEventListener("submit", guardarTipoHabitacion);
+document.querySelector("#btn-cancelar-edicion-tipo").addEventListener("click", resetFormularioTipo);
+
+document.querySelector("#btn-buscar-tipo").addEventListener("click", () => {
+  busquedaActualTipos = document.querySelector("#buscar-tipo").value.trim();
+  paginaActualTipos = 1;
+  cargarTiposHabitacionTabla();
+});
+
+document.querySelector("#btn-limpiar-tipo").addEventListener("click", () => {
+  document.querySelector("#buscar-tipo").value = "";
+  busquedaActualTipos = "";
+  paginaActualTipos = 1;
+  cargarTiposHabitacionTabla();
+});
+
+document.querySelector("#btn-anterior-tipo").addEventListener("click", () => {
+  if (paginaActualTipos > 1) {
+    paginaActualTipos--;
+    cargarTiposHabitacionTabla();
+  }
+});
+
+document.querySelector("#btn-siguiente-tipo").addEventListener("click", () => {
+  if (paginaActualTipos < totalPaginasTipos) {
+    paginaActualTipos++;
+    cargarTiposHabitacionTabla();
   }
 });
 
