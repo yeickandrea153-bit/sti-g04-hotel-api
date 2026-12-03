@@ -235,6 +235,128 @@ components:
           maxLength: 255
           example: Actualización rápida de estado operativo
 
+    TipoHabitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          maxLength: 20
+          example: IND-EST
+        nombre:
+          type: string
+          maxLength: 100
+          example: Individual Estándar
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Habitación con cama de plaza y media, escritorio ejecutivo y baño privado
+        capacidad_maxima:
+          type: integer
+          example: 1
+        tarifa_base:
+          type: number
+          format: float
+          example: 120.00
+        activo:
+          type: integer
+          enum: [0, 1]
+          example: 1
+
+    ListaTiposHabitacion:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 10
+        totalPaginas:
+          type: integer
+          example: 2
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/TipoHabitacion"
+
+    ResumenTipoHabitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          example: IND-EST
+        nombre:
+          type: string
+          example: Individual Estándar
+        capacidad_maxima:
+          type: integer
+          example: 1
+        tarifa_base:
+          type: number
+          format: float
+          example: 120.00
+
+    TipoHabitacionEntrada:
+      type: object
+      required: [codigo, nombre, descripcion, capacidad_maxima, tarifa_base]
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SUI-DEL
+        nombre:
+          type: string
+          maxLength: 100
+          example: Suite Deluxe Bahía
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Suite con cama King, balcón panorámico al mar y tina hidromasaje
+        capacidad_maxima:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 2
+        tarifa_base:
+          type: number
+          minimum: 0.01
+          example: 480.00
+
+    TipoHabitacionParcial:
+      type: object
+      minProperties: 1
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SUI-DEL
+        nombre:
+          type: string
+          maxLength: 100
+          example: Suite Deluxe Bahía
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Tarifa actualizada de temporada alta
+        capacidad_maxima:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 3
+        tarifa_base:
+          type: number
+          minimum: 0.01
+          example: 510.00
+
 paths:
   /auth/login:
     post:
@@ -545,6 +667,290 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Habitación no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion:
+    get:
+      tags: [Tipos de Habitación]
+      summary: Listar tipos de habitación activos con búsqueda y paginación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: buscar
+          in: query
+          description: Texto a buscar en código, nombre o descripción
+          schema:
+            type: string
+            example: Suite
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limite
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+      responses:
+        "200":
+          description: Página de tipos de habitación activos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaTiposHabitacion"
+        "400":
+          description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    post:
+      tags: [Tipos de Habitación]
+      summary: Registrar un nuevo tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionEntrada"
+      responses:
+        "201":
+          description: Tipo de habitación registrado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion/resumen:
+    get:
+      tags: [Tipos de Habitación]
+      summary: Obtener lista resumida de tipos de habitación activos sin paginar
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista resumida de tipos de habitación activos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResumenTipoHabitacion"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico del tipo de habitación
+        schema:
+          type: integer
+          minimum: 1
+
+    get:
+      tags: [Tipos de Habitación]
+      summary: Consultar un tipo de habitación activo por su ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tipo de habitación encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipoHabitacion"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    put:
+      tags: [Tipos de Habitación]
+      summary: Actualizar completamente un tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionEntrada"
+      responses:
+        "200":
+          description: Tipo de habitación actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos o ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    patch:
+      tags: [Tipos de Habitación]
+      summary: Actualizar parcialmente un tipo de habitación (ADMIN u OPERADOR)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionParcial"
+      responses:
+        "200":
+          description: Tipo de habitación actualizado parcialmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos, campos no permitidos o cuerpo vacío
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    delete:
+      tags: [Tipos de Habitación]
+      summary: Eliminar lógicamente un tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tipo de habitación eliminado correctamente (activo = 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
           content:
             application/json:
               schema:
