@@ -165,12 +165,91 @@
         </div>
       </div>
 
-      <!-- PESTAÑA 2: TIPOS DE HABITACIÓN (Jhoel) -->
+      <!-- PESTAÑA 2: TIPOS DE HABITACIÓN (Jhoel Cristian Huanacuni Chura) -->
       <div id="tab-tipos" class="panel-tab d-none">
-        <div class="card shadow-sm">
-          <div class="card-header fw-semibold bg-white">Tipos de Habitación — Integrante: Jhoel Cristian Huanacuni Chura</div>
-          <div class="card-body text-body-secondary">
-            Módulo reservado para el recurso <code>/api/v1/tipos_habitacion</code> (rama <code>recurso-tipos-habitacion</code>).
+        <div class="row g-4">
+          <!-- Formulario Crear / Editar (solo ADMIN) -->
+          <div class="col-lg-4" id="bloque-form-tipo">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span id="titulo-form-tipo">Registrar tipo de habitación</span>
+                <button id="btn-cancelar-edicion-tipo" type="button" class="btn btn-link btn-sm d-none p-0">Cancelar</button>
+              </div>
+              <div class="card-body">
+                <form id="form-tipo">
+                  <input type="hidden" id="tipo-id">
+                  <div class="mb-2">
+                    <label for="tipo-codigo" class="form-label form-label-sm">Código</label>
+                    <input id="tipo-codigo" type="text" class="form-control form-control-sm" maxlength="20" placeholder="Ej. SUI-DEL" required>
+                  </div>
+                  <div class="mb-2">
+                    <label for="tipo-nombre" class="form-label form-label-sm">Nombre</label>
+                    <input id="tipo-nombre" type="text" class="form-control form-control-sm" maxlength="100" placeholder="Ej. Suite Deluxe Bahía" required>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label for="tipo-capacidad" class="form-label form-label-sm">Capacidad máx.</label>
+                      <input id="tipo-capacidad" type="number" min="1" max="20" class="form-control form-control-sm" placeholder="1 - 20" required>
+                    </div>
+                    <div class="col-6">
+                      <label for="tipo-tarifa" class="form-label form-label-sm">Tarifa base (S/)</label>
+                      <input id="tipo-tarifa" type="number" step="0.01" min="0.01" class="form-control form-control-sm" placeholder="250.00" required>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="tipo-descripcion" class="form-label form-label-sm">Descripción</label>
+                    <textarea id="tipo-descripcion" rows="2" maxlength="255" class="form-control form-control-sm" placeholder="Comodidades y características principales" required></textarea>
+                  </div>
+                  <button id="btn-guardar-tipo" type="submit" class="btn btn-success btn-sm w-100">Guardar tipo de habitación</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado, Resumen, Buscador, Paginación y Acciones -->
+          <div class="col-lg-8" id="bloque-tabla-tipos">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span>Listado de tipos de habitación — Jhoel Cristian Huanacuni Chura</span>
+                <span id="badge-total-tipos" class="badge text-bg-secondary">0 registros</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-2 mb-3 align-items-center">
+                  <div class="col-md-7">
+                    <div class="input-group input-group-sm">
+                      <input id="buscar-tipo" type="text" class="form-control" placeholder="Buscar por código, nombre o descripción...">
+                      <button id="btn-buscar-tipo" class="btn btn-outline-primary" type="button">Buscar</button>
+                      <button id="btn-limpiar-tipo" class="btn btn-outline-secondary" type="button">Limpiar</button>
+                    </div>
+                  </div>
+                  <div class="col-md-5">
+                    <select id="select-resumen-tipos" class="form-select form-select-sm" aria-label="Resumen de tipos de habitación"></select>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table id="tabla-tipos" class="table table-bordered table-hover table-sm align-middle mb-3">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Capacidad</th>
+                        <th>Tarifa (S/)</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                  <button id="btn-anterior-tipo" type="button" class="btn btn-outline-secondary btn-sm">Anterior</button>
+                  <span id="info-pagina-tipo" class="small text-body-secondary">Página 1 de 1</span>
+                  <button id="btn-siguiente-tipo" type="button" class="btn btn-outline-secondary btn-sm">Siguiente</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
