@@ -235,7 +235,11 @@ components:
           maxLength: 255
           example: Actualización rápida de estado operativo
 
+
+    Servicio:
+
     TipoHabitacion:
+
       type: object
       properties:
         id:
@@ -244,6 +248,29 @@ components:
         codigo:
           type: string
           maxLength: 20
+
+          example: SRV-DES
+        nombre:
+          type: string
+          maxLength: 100
+          example: Desayuno Buffet Costero
+        categoria:
+          type: string
+          maxLength: 50
+          example: Gastronomía
+        precio:
+          type: number
+          format: float
+          example: 45.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "06:30 - 10:30"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Buffet variado con jugos naturales, panes artesanales y platos calientes
+
           example: IND-EST
         nombre:
           type: string
@@ -260,12 +287,17 @@ components:
           type: number
           format: float
           example: 120.00
+
         activo:
           type: integer
           enum: [0, 1]
           example: 1
 
+
+    ListaServicios:
+
     ListaTiposHabitacion:
+
       type: object
       properties:
         pagina:
@@ -283,9 +315,15 @@ components:
         datos:
           type: array
           items:
+
+            $ref: "#/components/schemas/Servicio"
+
+    ResumenServicio:
+
             $ref: "#/components/schemas/TipoHabitacion"
 
     ResumenTipoHabitacion:
+
       type: object
       properties:
         id:
@@ -293,6 +331,26 @@ components:
           example: 1
         codigo:
           type: string
+
+          example: SRV-DES
+        nombre:
+          type: string
+          example: Desayuno Buffet Costero
+        categoria:
+          type: string
+          example: Gastronomía
+        precio:
+          type: number
+          format: float
+          example: 45.00
+        horario:
+          type: string
+          example: "06:30 - 10:30"
+
+    ServicioEntrada:
+      type: object
+      required: [codigo, nombre, categoria, precio, horario, descripcion]
+
           example: IND-EST
         nombre:
           type: string
@@ -308,10 +366,36 @@ components:
     TipoHabitacionEntrada:
       type: object
       required: [codigo, nombre, descripcion, capacidad_maxima, tarifa_base]
+
       properties:
         codigo:
           type: string
           maxLength: 20
+
+          example: SRV-YOG
+        nombre:
+          type: string
+          maxLength: 100
+          example: Clase de Yoga Frente al Mar
+        categoria:
+          type: string
+          maxLength: 50
+          example: Bienestar
+        precio:
+          type: number
+          minimum: 0.01
+          example: 60.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "07:00 - 08:30"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Sesión guiada de yoga al amanecer en la terraza frente a la playa
+
+    ServicioParcial:
+
           example: SUI-DEL
         nombre:
           type: string
@@ -332,12 +416,36 @@ components:
           example: 480.00
 
     TipoHabitacionParcial:
+
       type: object
       minProperties: 1
       properties:
         codigo:
           type: string
           maxLength: 20
+
+          example: SRV-YOG
+        nombre:
+          type: string
+          maxLength: 100
+          example: Clase de Yoga Frente al Mar
+        categoria:
+          type: string
+          maxLength: 50
+          example: Bienestar
+        precio:
+          type: number
+          minimum: 0.01
+          example: 75.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "07:30 - 09:00"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Actualización rápida de tarifa y horario del servicio
+
           example: SUI-DEL
         nombre:
           type: string
@@ -356,6 +464,7 @@ components:
           type: number
           minimum: 0.01
           example: 510.00
+
 
 paths:
   /auth/login:
@@ -672,19 +781,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+
+  /servicios:
+    get:
+      tags: [Servicios]
+      summary: Listar servicios activos con búsqueda y paginación
+
   /tipos_habitacion:
     get:
       tags: [Tipos de Habitación]
       summary: Listar tipos de habitación activos con búsqueda y paginación
+
       security:
         - bearerAuth: []
       parameters:
         - name: buscar
           in: query
+
+          description: Texto a buscar en código, nombre, categoría, horario o descripción
+          schema:
+            type: string
+            example: Gastronomía
+
           description: Texto a buscar en código, nombre o descripción
           schema:
             type: string
             example: Suite
+
         - name: pagina
           in: query
           schema:
@@ -700,11 +823,19 @@ paths:
             default: 5
       responses:
         "200":
+
+          description: Página de servicios activos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaServicios"
+
           description: Página de tipos de habitación activos
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ListaTiposHabitacion"
+
         "400":
           description: Parámetros de consulta inválidos
           content:
@@ -719,8 +850,13 @@ paths:
                 $ref: "#/components/schemas/Error"
 
     post:
+
+      tags: [Servicios]
+      summary: Registrar un nuevo servicio (solo ADMIN)
+
       tags: [Tipos de Habitación]
       summary: Registrar un nuevo tipo de habitación (solo ADMIN)
+
       security:
         - bearerAuth: []
       requestBody:
@@ -728,10 +864,17 @@ paths:
         content:
           application/json:
             schema:
+
+              $ref: "#/components/schemas/ServicioEntrada"
+      responses:
+        "201":
+          description: Servicio registrado correctamente
+
               $ref: "#/components/schemas/TipoHabitacionEntrada"
       responses:
         "201":
           description: Tipo de habitación registrado correctamente
+
           content:
             application/json:
               schema:
@@ -755,21 +898,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
+
+          description: El código de servicio ya existe
+
           description: El código de tipo de habitación ya existe
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
 
+
+  /servicios/resumen:
+    get:
+      tags: [Servicios]
+      summary: Obtener lista resumida de servicios activos sin paginar
+
   /tipos_habitacion/resumen:
     get:
       tags: [Tipos de Habitación]
       summary: Obtener lista resumida de tipos de habitación activos sin paginar
+
       security:
         - bearerAuth: []
       responses:
         "200":
+
+          description: Lista resumida de servicios activos
+
           description: Lista resumida de tipos de habitación activos
+
           content:
             application/json:
               schema:
@@ -778,7 +936,11 @@ paths:
                   datos:
                     type: array
                     items:
+
+                      $ref: "#/components/schemas/ResumenServicio"
+
                       $ref: "#/components/schemas/ResumenTipoHabitacion"
+
         "401":
           description: Token requerido, inválido o expirado
           content:
@@ -786,28 +948,49 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+
+  /servicios/{id}:
+
   /tipos_habitacion/{id}:
+
     parameters:
       - name: id
         in: path
         required: true
+
+        description: ID numérico del servicio
+
         description: ID numérico del tipo de habitación
+
         schema:
           type: integer
           minimum: 1
 
     get:
+
+      tags: [Servicios]
+      summary: Consultar un servicio activo por su ID
+
       tags: [Tipos de Habitación]
       summary: Consultar un tipo de habitación activo por su ID
+
       security:
         - bearerAuth: []
       responses:
         "200":
+
+          description: Servicio encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Servicio"
+
           description: Tipo de habitación encontrado
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/TipoHabitacion"
+
         "400":
           description: ID inválido
           content:
@@ -821,15 +1004,24 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
+
+          description: Servicio no encontrado
+
           description: Tipo de habitación no encontrado
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
 
     put:
+
+      tags: [Servicios]
+      summary: Actualizar completamente un servicio (solo ADMIN)
+
       tags: [Tipos de Habitación]
       summary: Actualizar completamente un tipo de habitación (solo ADMIN)
+
       security:
         - bearerAuth: []
       requestBody:
@@ -837,10 +1029,17 @@ paths:
         content:
           application/json:
             schema:
+
+              $ref: "#/components/schemas/ServicioEntrada"
+      responses:
+        "200":
+          description: Servicio actualizado correctamente
+
               $ref: "#/components/schemas/TipoHabitacionEntrada"
       responses:
         "200":
           description: Tipo de habitación actualizado correctamente
+
           content:
             application/json:
               schema:
@@ -864,21 +1063,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
+
+          description: Servicio no encontrado
+
           description: Tipo de habitación no encontrado
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
+
+          description: El código de servicio ya existe
+
           description: El código de tipo de habitación ya existe
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
 
     patch:
+
+      tags: [Servicios]
+      summary: Actualizar parcialmente un servicio (ADMIN u OPERADOR)
+
       tags: [Tipos de Habitación]
       summary: Actualizar parcialmente un tipo de habitación (ADMIN u OPERADOR)
+
       security:
         - bearerAuth: []
       requestBody:
@@ -886,10 +1098,17 @@ paths:
         content:
           application/json:
             schema:
+
+              $ref: "#/components/schemas/ServicioParcial"
+      responses:
+        "200":
+          description: Servicio actualizado parcialmente
+
               $ref: "#/components/schemas/TipoHabitacionParcial"
       responses:
         "200":
           description: Tipo de habitación actualizado parcialmente
+
           content:
             application/json:
               schema:
@@ -907,26 +1126,43 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
+
+          description: Servicio no encontrado
+
           description: Tipo de habitación no encontrado
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
+
+          description: El código de servicio ya existe
+
           description: El código de tipo de habitación ya existe
+
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
 
     delete:
+
+      tags: [Servicios]
+      summary: Eliminar lógicamente un servicio (solo ADMIN)
+
       tags: [Tipos de Habitación]
       summary: Eliminar lógicamente un tipo de habitación (solo ADMIN)
+
       security:
         - bearerAuth: []
       responses:
         "200":
+
+          description: Servicio eliminado correctamente (activo = 0)
+
           description: Tipo de habitación eliminado correctamente (activo = 0)
+
           content:
             application/json:
               schema:
@@ -950,7 +1186,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
+
+          description: Servicio no encontrado
+
           description: Tipo de habitación no encontrado
+
           content:
             application/json:
               schema:
