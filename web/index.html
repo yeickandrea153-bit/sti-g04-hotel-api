@@ -165,22 +165,185 @@
         </div>
       </div>
 
-      <!-- PESTAÑA 2: TIPOS DE HABITACIÓN (Jhoel) -->
+      <!-- PESTAÑA 2: TIPOS DE HABITACIÓN (Jhoel Cristian Huanacuni Chura) -->
       <div id="tab-tipos" class="panel-tab d-none">
-        <div class="card shadow-sm">
-          <div class="card-header fw-semibold bg-white">Tipos de Habitación — Integrante: Jhoel Cristian Huanacuni Chura</div>
-          <div class="card-body text-body-secondary">
-            Módulo reservado para el recurso <code>/api/v1/tipos_habitacion</code> (rama <code>recurso-tipos-habitacion</code>).
+        <div class="row g-4">
+          <!-- Formulario Crear / Editar (solo ADMIN) -->
+          <div class="col-lg-4" id="bloque-form-tipo">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span id="titulo-form-tipo">Registrar tipo de habitación</span>
+                <button id="btn-cancelar-edicion-tipo" type="button" class="btn btn-link btn-sm d-none p-0">Cancelar</button>
+              </div>
+              <div class="card-body">
+                <form id="form-tipo">
+                  <input type="hidden" id="tipo-id">
+                  <div class="mb-2">
+                    <label for="tipo-codigo" class="form-label form-label-sm">Código</label>
+                    <input id="tipo-codigo" type="text" class="form-control form-control-sm" maxlength="20" placeholder="Ej. SUI-DEL" required>
+                  </div>
+                  <div class="mb-2">
+                    <label for="tipo-nombre" class="form-label form-label-sm">Nombre</label>
+                    <input id="tipo-nombre" type="text" class="form-control form-control-sm" maxlength="100" placeholder="Ej. Suite Deluxe Bahía" required>
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label for="tipo-capacidad" class="form-label form-label-sm">Capacidad máx.</label>
+                      <input id="tipo-capacidad" type="number" min="1" max="20" class="form-control form-control-sm" placeholder="1 - 20" required>
+                    </div>
+                    <div class="col-6">
+                      <label for="tipo-tarifa" class="form-label form-label-sm">Tarifa base (S/)</label>
+                      <input id="tipo-tarifa" type="number" step="0.01" min="0.01" class="form-control form-control-sm" placeholder="250.00" required>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="tipo-descripcion" class="form-label form-label-sm">Descripción</label>
+                    <textarea id="tipo-descripcion" rows="2" maxlength="255" class="form-control form-control-sm" placeholder="Comodidades y características principales" required></textarea>
+                  </div>
+                  <button id="btn-guardar-tipo" type="submit" class="btn btn-success btn-sm w-100">Guardar tipo de habitación</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado, Resumen, Buscador, Paginación y Acciones -->
+          <div class="col-lg-8" id="bloque-tabla-tipos">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span>Listado de tipos de habitación — Jhoel Cristian Huanacuni Chura</span>
+                <span id="badge-total-tipos" class="badge text-bg-secondary">0 registros</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-2 mb-3 align-items-center">
+                  <div class="col-md-7">
+                    <div class="input-group input-group-sm">
+                      <input id="buscar-tipo" type="text" class="form-control" placeholder="Buscar por código, nombre o descripción...">
+                      <button id="btn-buscar-tipo" class="btn btn-outline-primary" type="button">Buscar</button>
+                      <button id="btn-limpiar-tipo" class="btn btn-outline-secondary" type="button">Limpiar</button>
+                    </div>
+                  </div>
+                  <div class="col-md-5">
+                    <select id="select-resumen-tipos" class="form-select form-select-sm" aria-label="Resumen de tipos de habitación"></select>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table id="tabla-tipos" class="table table-bordered table-hover table-sm align-middle mb-3">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Capacidad</th>
+                        <th>Tarifa (S/)</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                  <button id="btn-anterior-tipo" type="button" class="btn btn-outline-secondary btn-sm">Anterior</button>
+                  <span id="info-pagina-tipo" class="small text-body-secondary">Página 1 de 1</span>
+                  <button id="btn-siguiente-tipo" type="button" class="btn btn-outline-secondary btn-sm">Siguiente</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- PESTAÑA 3: SERVICIOS (Joseph) -->
+      <!-- PESTAÑA 3: SERVICIOS (Joseph Daniel Cuito Mendoza) -->
       <div id="tab-servicios" class="panel-tab d-none">
-        <div class="card shadow-sm">
-          <div class="card-header fw-semibold bg-white">Servicios del Hotel — Integrante: Joseph Daniel Cuito Mendoza</div>
-          <div class="card-body text-body-secondary">
-            Módulo reservado para el recurso <code>/api/v1/servicios</code> (rama <code>recurso-servicios</code>).
+        <div class="row g-4">
+          <!-- Formulario Crear / Editar (solo ADMIN) -->
+          <div class="col-lg-4" id="bloque-form-servicio">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span id="titulo-form-srv">Registrar servicio</span>
+                <button id="btn-cancelar-edicion-srv" type="button" class="btn btn-link btn-sm d-none p-0">Cancelar</button>
+              </div>
+              <div class="card-body">
+                <form id="form-servicio">
+                  <input type="hidden" id="srv-id">
+                  <div class="mb-2">
+                    <label for="srv-codigo" class="form-label form-label-sm">Código</label>
+                    <input id="srv-codigo" type="text" class="form-control form-control-sm" placeholder="Ej. SRV-YOG">
+                  </div>
+                  <div class="mb-2">
+                    <label for="srv-nombre" class="form-label form-label-sm">Nombre</label>
+                    <input id="srv-nombre" type="text" class="form-control form-control-sm" placeholder="Ej. Clase de Yoga Frente al Mar">
+                  </div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label for="srv-categoria" class="form-label form-label-sm">Categoría</label>
+                      <input id="srv-categoria" type="text" class="form-control form-control-sm" placeholder="Ej. Bienestar">
+                    </div>
+                    <div class="col-6">
+                      <label for="srv-precio" class="form-label form-label-sm">Precio (S/)</label>
+                      <input id="srv-precio" type="number" step="0.01" class="form-control form-control-sm" placeholder="60.00">
+                    </div>
+                  </div>
+                  <div class="mb-2">
+                    <label for="srv-horario" class="form-label form-label-sm">Horario</label>
+                    <input id="srv-horario" type="text" class="form-control form-control-sm" placeholder="Ej. 07:00 - 08:30">
+                  </div>
+                  <div class="mb-3">
+                    <label for="srv-descripcion" class="form-label form-label-sm">Descripción</label>
+                    <textarea id="srv-descripcion" rows="2" class="form-control form-control-sm" placeholder="Descripción del servicio"></textarea>
+                  </div>
+                  <button id="btn-guardar-srv" type="submit" class="btn btn-success btn-sm w-100">Guardar servicio</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado, Resumen (<select>), Buscador, Paginación y Acciones -->
+          <div class="col-lg-8" id="bloque-tabla-servicios">
+            <div class="card shadow-sm">
+              <div class="card-header fw-semibold bg-white d-flex justify-content-between align-items-center">
+                <span>Listado de servicios del hotel</span>
+                <span id="badge-total-srv" class="badge text-bg-secondary">0 registros</span>
+              </div>
+              <div class="card-body">
+                <!-- Resumen (/api/v1/servicios/resumen) + Consulta por ID (GET /:id) -->
+                <div class="input-group input-group-sm mb-3">
+                  <span class="input-group-text">Resumen</span>
+                  <select id="select-resumen-srv" class="form-select"></select>
+                  <button id="btn-ver-srv" class="btn btn-outline-info" type="button">Ver detalle</button>
+                </div>
+
+                <!-- Buscador -->
+                <div class="input-group input-group-sm mb-3">
+                  <input id="buscar-srv" type="text" class="form-control" placeholder="Buscar por código, nombre, categoría o horario...">
+                  <button id="btn-buscar-srv" class="btn btn-outline-primary" type="button">Buscar</button>
+                  <button id="btn-limpiar-srv" class="btn btn-outline-secondary" type="button">Limpiar</button>
+                </div>
+
+                <div class="table-responsive">
+                  <table id="tabla-servicios" class="table table-bordered table-hover table-sm align-middle mb-3">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio (S/)</th>
+                        <th>Horario</th>
+                        <th>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                  <button id="btn-anterior-srv" type="button" class="btn btn-outline-secondary btn-sm">Anterior</button>
+                  <span id="info-pagina-srv" class="small text-body-secondary">Página 1 de 1</span>
+                  <button id="btn-siguiente-srv" type="button" class="btn btn-outline-secondary btn-sm">Siguiente</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

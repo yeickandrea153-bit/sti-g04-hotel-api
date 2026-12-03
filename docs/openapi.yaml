@@ -270,6 +270,71 @@ components:
           enum: [0, 1]
           example: 1
 
+    Servicio:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          maxLength: 20
+          example: SRV-DES
+        nombre:
+          type: string
+          maxLength: 100
+          example: Desayuno Buffet Costero
+        categoria:
+          type: string
+          maxLength: 50
+          example: Gastronomía
+        precio:
+          type: number
+          format: float
+          example: 45.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "06:30 - 10:30"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Buffet variado con jugos naturales, panes artesanales y platos calientes
+        activo:
+          type: integer
+          enum: [0, 1]
+          example: 1
+
+    TipoHabitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          maxLength: 20
+          example: IND-EST
+        nombre:
+          type: string
+          maxLength: 100
+          example: Individual Estándar
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Habitación con cama de plaza y media, escritorio ejecutivo y baño privado
+        capacidad_maxima:
+          type: integer
+          example: 1
+        tarifa_base:
+          type: number
+          format: float
+          example: 120.00
+        activo:
+          type: integer
+          enum: [0, 1]
+          example: 1
+
     ListaClientes:
       type: object
       properties:
@@ -290,6 +355,46 @@ components:
           items:
             $ref: "#/components/schemas/Cliente"
 
+    ListaServicios:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 10
+        totalPaginas:
+          type: integer
+          example: 2
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Servicio"
+
+    ListaTiposHabitacion:
+      type: object
+      properties:
+        pagina:
+          type: integer
+          example: 1
+        limite:
+          type: integer
+          example: 5
+        total:
+          type: integer
+          example: 10
+        totalPaginas:
+          type: integer
+          example: 2
+        datos:
+          type: array
+          items:
+            $ref: "#/components/schemas/TipoHabitacion"
+
     ResumenCliente:
       type: object
       properties:
@@ -305,6 +410,49 @@ components:
         apellidos:
           type: string
           example: Mendoza Ríos
+
+    ResumenServicio:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          example: SRV-DES
+        nombre:
+          type: string
+          example: Desayuno Buffet Costero
+        categoria:
+          type: string
+          example: Gastronomía
+        precio:
+          type: number
+          format: float
+          example: 45.00
+        horario:
+          type: string
+          example: "06:30 - 10:30"
+
+    ResumenTipoHabitacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        codigo:
+          type: string
+          example: IND-EST
+        nombre:
+          type: string
+          example: Individual Estándar
+        capacidad_maxima:
+          type: integer
+          example: 1
+        tarifa_base:
+          type: number
+          format: float
+          example: 120.00
 
     ClienteEntrada:
       type: object
@@ -354,15 +502,125 @@ components:
         telefono:
           type: string
           maxLength: 20
-          example: "999888777"
+          example: "956874123"
         correo:
           type: string
           maxLength: 120
-          example: valeria.nueva@gmail.com
+          example: valeria.quispe@gmail.com
         nacionalidad:
           type: string
           maxLength: 60
           example: Peruana
+
+    ServicioEntrada:
+      type: object
+      required: [codigo, nombre, categoria, precio, horario, descripcion]
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SRV-YOG
+        nombre:
+          type: string
+          maxLength: 100
+          example: Clase de Yoga Frente al Mar
+        categoria:
+          type: string
+          maxLength: 50
+          example: Bienestar
+        precio:
+          type: number
+          minimum: 0.01
+          example: 60.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "07:00 - 08:30"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Sesión guiada de yoga al amanecer en la terraza frente a la playa
+
+    ServicioParcial:
+      type: object
+      minProperties: 1
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SRV-YOG
+        nombre:
+          type: string
+          maxLength: 100
+          example: Clase de Yoga Frente al Mar
+        categoria:
+          type: string
+          maxLength: 50
+          example: Bienestar
+        precio:
+          type: number
+          minimum: 0.01
+          example: 60.00
+        horario:
+          type: string
+          maxLength: 80
+          example: "07:00 - 08:30"
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Sesión guiada de yoga al amanecer en la terraza frente a la playa
+
+    TipoHabitacionEntrada:
+      type: object
+      required: [codigo, nombre, descripcion, capacidad_maxima, tarifa_base]
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SUI-DEL
+        nombre:
+          type: string
+          maxLength: 100
+          example: Suite Deluxe Bahía
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Suite con cama King, balcón panorámico al mar y tina hidromasaje
+        capacidad_maxima:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 2
+        tarifa_base:
+          type: number
+          minimum: 0.01
+          example: 480.00
+
+    TipoHabitacionParcial:
+      type: object
+      minProperties: 1
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          example: SUI-DEL
+        nombre:
+          type: string
+          maxLength: 100
+          example: Suite Deluxe Bahía
+        descripcion:
+          type: string
+          maxLength: 255
+          example: Suite con cama King, balcón panorámico al mar y tina hidromasaje
+        capacidad_maxima:
+          type: integer
+          minimum: 1
+          maximum: 20
+          example: 2
+        tarifa_base:
+          type: number
+          minimum: 0.01
+          example: 480.00
 
 paths:
   /auth/login:
@@ -686,31 +944,33 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - in: query
-          name: buscar
+        - name: buscar
+          in: query
+          description: Filtra por documento, nombres, apellidos, teléfono, correo o nacionalidad
           schema:
             type: string
-          description: Filtra por documento, nombres, apellidos, teléfono, correo o nacionalidad
-        - in: query
-          name: pagina
+        - name: pagina
+          in: query
           schema:
             type: integer
+            minimum: 1
             default: 1
-        - in: query
-          name: limite
+        - name: limite
+          in: query
           schema:
             type: integer
-            default: 5
+            minimum: 1
             maximum: 50
+            default: 5
       responses:
         "200":
-          description: Lista paginada de clientes
+          description: Página de clientes activos
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ListaClientes"
         "400":
-          description: Parámetros de paginación o búsqueda inválidos
+          description: Parámetros de consulta inválidos
           content:
             application/json:
               schema:
@@ -768,7 +1028,7 @@ paths:
   /clientes/resumen:
     get:
       tags: [Clientes]
-      summary: Listado resumido de clientes activos para selectores
+      summary: Obtener lista resumida de clientes activos sin paginar
       security:
         - bearerAuth: []
       responses:
@@ -792,20 +1052,22 @@ paths:
 
   /clientes/{id}:
     parameters:
-      - in: path
-        name: id
+      - name: id
+        in: path
         required: true
+        description: ID numérico del cliente
         schema:
           type: integer
-        description: ID del cliente
+          minimum: 1
+
     get:
       tags: [Clientes]
-      summary: Consultar cliente por ID
+      summary: Consultar un cliente activo por su ID
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: Detalle del cliente
+          description: Cliente encontrado
           content:
             application/json:
               schema:
@@ -848,7 +1110,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Mensaje"
         "400":
-          description: Datos o ID inválidos
+          description: Datos inválidos o ID inválido
           content:
             application/json:
               schema:
@@ -953,6 +1215,574 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: Cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /servicios:
+    get:
+      tags: [Servicios]
+      summary: Listar servicios activos con búsqueda y paginación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: buscar
+          in: query
+          description: Texto a buscar en código, nombre, categoría, horario o descripción
+          schema:
+            type: string
+            example: Gastronomía
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limite
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+      responses:
+        "200":
+          description: Página de servicios activos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaServicios"
+        "400":
+          description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    post:
+      tags: [Servicios]
+      summary: Registrar un nuevo servicio (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServicioEntrada"
+      responses:
+        "201":
+          description: Servicio registrado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de servicio ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /servicios/resumen:
+    get:
+      tags: [Servicios]
+      summary: Obtener lista resumida de servicios activos sin paginar
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista resumida de servicios activos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResumenServicio"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /servicios/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico del servicio
+        schema:
+          type: integer
+          minimum: 1
+
+    get:
+      tags: [Servicios]
+      summary: Consultar un servicio activo por su ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Servicio encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Servicio"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    put:
+      tags: [Servicios]
+      summary: Actualizar completamente un servicio (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServicioEntrada"
+      responses:
+        "200":
+          description: Servicio actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos o ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de servicio ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    patch:
+      tags: [Servicios]
+      summary: Actualizar parcialmente un servicio (ADMIN u OPERADOR)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServicioParcial"
+      responses:
+        "200":
+          description: Servicio actualizado parcialmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos, campos no permitidos o cuerpo vacío
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de servicio ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    delete:
+      tags: [Servicios]
+      summary: Eliminar lógicamente un servicio (solo ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Servicio eliminado correctamente (activo = 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Servicio no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion:
+    get:
+      tags: [Tipos de Habitación]
+      summary: Listar tipo de habitacións activos con búsqueda y paginación
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: buscar
+          in: query
+          description: Texto a buscar en código, nombre o descripción
+          schema:
+            type: string
+            example: Suite
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limite
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+      responses:
+        "200":
+          description: Página de tipos de habitación activos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaTiposHabitacion"
+        "400":
+          description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    post:
+      tags: [Tipos de Habitación]
+      summary: Registrar un nuevo tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionEntrada"
+      responses:
+        "201":
+          description: Tipo de habitación registrado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion/resumen:
+    get:
+      tags: [Tipos de Habitación]
+      summary: Obtener lista resumida de tipo de habitacións activos sin paginar
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista resumida de tipo de habitacións activos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResumenTipoHabitacion"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /tipos_habitacion/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID numérico del tipo de habitación
+        schema:
+          type: integer
+          minimum: 1
+
+    get:
+      tags: [Tipos de Habitación]
+      summary: Consultar un tipo de habitación activo por su ID
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tipo de habitación encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipoHabitacion"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    put:
+      tags: [Tipos de Habitación]
+      summary: Actualizar completamente un tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionEntrada"
+      responses:
+        "200":
+          description: Tipo de habitación actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos o ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    patch:
+      tags: [Tipos de Habitación]
+      summary: Actualizar parcialmente un tipo de habitación (ADMIN u OPERADOR)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipoHabitacionParcial"
+      responses:
+        "200":
+          description: Tipo de habitación actualizado parcialmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: Datos inválidos, campos no permitidos o cuerpo vacío
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: El código de tipo de habitación ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+    delete:
+      tags: [Tipos de Habitación]
+      summary: Eliminar lógicamente un tipo de habitación (solo ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tipo de habitación eliminado correctamente (activo = 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+        "400":
+          description: ID inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Token requerido, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Acceso denegado (solo rol ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Tipo de habitación no encontrado
           content:
             application/json:
               schema:

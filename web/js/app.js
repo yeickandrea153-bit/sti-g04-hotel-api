@@ -10,6 +10,14 @@ let paginaActual = 1;
 let totalPaginas = 1;
 let busquedaActual = "";
 
+let paginaServicios = 1;
+let totalPaginasServicios = 1;
+let busquedaServicios = "";
+
+let paginaActualTipos = 1;
+let totalPaginasTipos = 1;
+let busquedaActualTipos = "";
+
 // Respaldo temporal de tipos mientras se integra /api/v1/tipos_habitacion/resumen
 const TIPOS_RESPALDO = [
   { id: 1, codigo: "IND-EST", nombre: "Individual Estándar" },
@@ -69,9 +77,16 @@ function aplicarPermisosPorRol() {
   const bloqueFormCli = document.querySelector("#bloque-form-cliente");
   const bloqueTablaCli = document.querySelector("#bloque-tabla-clientes");
 
+  const bloqueFormSrv = document.querySelector("#bloque-form-servicio");
+  const bloqueTablaSrv = document.querySelector("#bloque-tabla-servicios");
+
+  const bloqueFormTipo = document.querySelector("#bloque-form-tipo");
+  const bloqueTablaTipos = document.querySelector("#bloque-tabla-tipos");
+
   if (esAdmin()) {
     bloqueForm.classList.remove("d-none");
     bloqueTabla.className = "col-lg-8";
+
     if (bloqueFormCli && bloqueTablaCli) {
       bloqueFormCli.classList.remove("d-none");
       bloqueTablaCli.className = "col-lg-8";
@@ -83,6 +98,23 @@ function aplicarPermisosPorRol() {
       bloqueFormCli.classList.add("d-none");
       bloqueTablaCli.className = "col-12";
     }
+
+
+    bloqueFormSrv.classList.remove("d-none");
+    bloqueTablaSrv.className = "col-lg-8";
+
+    bloqueFormTipo.classList.remove("d-none");
+    bloqueTablaTipos.className = "col-lg-8";
+  } else {
+    bloqueForm.classList.add("d-none");
+    bloqueTabla.className = "col-12";
+
+    bloqueFormSrv.classList.add("d-none");
+    bloqueTablaSrv.className = "col-12";
+
+    bloqueFormTipo.classList.add("d-none");
+    bloqueTablaTipos.className = "col-12";
+
   }
 }
 
@@ -99,8 +131,16 @@ async function mostrarPanel() {
   aplicarPermisosPorRol();
   await cargarTiposHabitacion();
   await cargarHabitaciones();
+
   await cargarResumenClientes();
   await cargarClientes();
+
+
+  await cargarResumenServicios();
+  await cargarServicios();
+
+  await cargarTiposHabitacionTabla();
+
 }
 
 // Helper centralizado para detectar 401 automáticamente en cualquier fetch
@@ -164,13 +204,28 @@ async function iniciarSesion(evento) {
 // --------------------- Tipos de Habitación (<select>) ---------------------
 
 function poblarSelectTipos(lista) {
-  const select = document.querySelector("#hab-tipo");
-  select.innerHTML = "";
+  const selectHab = document.querySelector("#hab-tipo");
+  const selectResumen = document.querySelector("#select-resumen-tipos");
+
+  selectHab.innerHTML = "";
+  if (selectResumen) {
+    selectResumen.innerHTML = "";
+    const optResumen = document.createElement("option");
+    optResumen.value = "";
+    optResumen.textContent = `Resumen (/resumen): ${lista.length} tipos activos`;
+    selectResumen.append(optResumen);
+  }
+
   for (const tipo of lista) {
     const opt = document.createElement("option");
     opt.value = tipo.id;
     opt.textContent = `${tipo.codigo ? tipo.codigo + " - " : ""}${tipo.nombre}`;
-    select.append(opt);
+    selectHab.append(opt);
+
+    if (selectResumen) {
+      const opt2 = opt.cloneNode(true);
+      selectResumen.append(opt2);
+    }
   }
 }
 
@@ -420,10 +475,494 @@ async function eliminarHabitacion(h) {
   }
 }
 
+// --------------------- CRUD Servicios (Joseph Daniel Cuito Mendoza) ---------------------
+
+async function cargarResumenServicios() {
+  try {
+    const res = await fetchApi("/servicios/resumen");
+    if (!res) return;
+
+    const select = document.querySelector("#select-resumen-srv");
+    select.innerHTML = "";
+
+    if (!res.ok || !Array.isArray(res.datos.datos)) return;
+
+    for (const s of res.datos.datos) {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = `${s.codigo} - ${s.nombre} (S/ ${Number(s.precio).toFixed(2)})`;
+      select.append(opt);
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function verDetalleServicio() {
+  const id = document.querySelector("#select-resumen-srv").value;
+  if (!id) return;
+
+  try {
+    const res = await fetchApi(`/servicios/${id}`);
+    if (!res) return;
+
+    if (res.ok) {
+      const s = res.datos;
+      mostrarAlerta(
+        null,
+        `${s.nombre} | ${s.categoria} | S/ ${Number(s.precio).toFixed(2)} | ${s.horario} — ${s.descripcion}`,
+        "info"
+      );
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje || "No se pudo consultar el servicio", "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar servicio", "danger");
+  }
+}
+
+function pintarTablaServicios(servicios) {
+  const tbody = document.querySelector("#tabla-servicios tbody");
+  tbody.innerHTML = "";
+
+  if (servicios.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "text-center text-body-secondary py-3";
+    td.textContent = "No se encontraron servicios.";
+    tr.append(td);
+    tbody.append(tr);
+    return;
+  }
+
+  for (const s of servicios) {
+    const tr = document.createElement("tr");
+
+    const tdCod = document.createElement("td");
+    tdCod.className = "fw-semibold";
+    tdCod.textContent = s.codigo;
+
+    const tdNom = document.createElement("td");
+    tdNom.textContent = s.nombre;
+
+    const tdCat = document.createElement("td");
+    tdCat.textContent = s.categoria;
+
+    const tdPrecio = document.createElement("td");
+    tdPrecio.textContent = Number(s.precio).toFixed(2);
+
+    const tdHorario = document.createElement("td");
+    tdHorario.textContent = s.horario;
+
+    const tdAcciones = document.createElement("td");
+    tdAcciones.className = "acciones-celda";
+
+    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
+    const btnPatch = document.createElement("button");
+    btnPatch.type = "button";
+    btnPatch.className = "btn btn-outline-warning btn-sm me-1";
+    btnPatch.textContent = "Precio/Horario";
+    btnPatch.addEventListener("click", () => cambiarRapidoServicio(s));
+    tdAcciones.append(btnPatch);
+
+    // Botones PUT y DELETE solo visibles para ADMIN
+    if (esAdmin()) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn btn-outline-primary btn-sm me-1";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => cargarServicioEnFormulario(s));
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.className = "btn btn-outline-danger btn-sm";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => eliminarServicio(s));
+
+      tdAcciones.append(btnEditar, btnEliminar);
+    }
+
+    tr.append(tdCod, tdNom, tdCat, tdPrecio, tdHorario, tdAcciones);
+    tbody.append(tr);
+  }
+}
+
+async function cargarServicios() {
+  try {
+    const query = `?buscar=${encodeURIComponent(busquedaServicios)}&pagina=${paginaServicios}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/servicios${query}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar servicios", "danger");
+      return;
+    }
+
+    totalPaginasServicios = res.datos.totalPaginas || 1;
+    pintarTablaServicios(res.datos.datos || []);
+
+    document.querySelector("#badge-total-srv").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-srv").textContent = `Página ${res.datos.pagina} de ${totalPaginasServicios}`;
+    document.querySelector("#btn-anterior-srv").disabled = paginaServicios <= 1;
+    document.querySelector("#btn-siguiente-srv").disabled = paginaServicios >= totalPaginasServicios;
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar servicios", "danger");
+  }
+}
+
+function cargarServicioEnFormulario(s) {
+  document.querySelector("#srv-id").value = s.id;
+  document.querySelector("#srv-codigo").value = s.codigo;
+  document.querySelector("#srv-nombre").value = s.nombre;
+  document.querySelector("#srv-categoria").value = s.categoria;
+  document.querySelector("#srv-precio").value = s.precio;
+  document.querySelector("#srv-horario").value = s.horario;
+  document.querySelector("#srv-descripcion").value = s.descripcion || "";
+
+  document.querySelector("#titulo-form-srv").textContent = `Editar servicio ${s.codigo} (PUT)`;
+  document.querySelector("#btn-guardar-srv").textContent = "Actualizar servicio";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-srv").classList.remove("d-none");
+}
+
+function resetFormularioServicio() {
+  document.querySelector("#form-servicio").reset();
+  document.querySelector("#srv-id").value = "";
+  document.querySelector("#titulo-form-srv").textContent = "Registrar servicio";
+  document.querySelector("#btn-guardar-srv").textContent = "Guardar servicio";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-srv").classList.add("d-none");
+}
+
+async function guardarServicio(evento) {
+  evento.preventDefault();
+
+  const id = document.querySelector("#srv-id").value;
+  const cuerpo = {
+    codigo: document.querySelector("#srv-codigo").value.trim(),
+    nombre: document.querySelector("#srv-nombre").value.trim(),
+    categoria: document.querySelector("#srv-categoria").value.trim(),
+    precio: Number(document.querySelector("#srv-precio").value),
+    horario: document.querySelector("#srv-horario").value.trim(),
+    descripcion: document.querySelector("#srv-descripcion").value.trim()
+  };
+
+  const metodo = id ? "PUT" : "POST";
+  const ruta = id ? `/servicios/${id}` : "/servicios";
+
+  try {
+    const res = await fetchApi(ruta, {
+      method: metodo,
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioServicio();
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar servicio", "danger");
+  }
+}
+
+async function cambiarRapidoServicio(s) {
+  const nuevoPrecioStr = prompt(
+    `Cambio rápido (PATCH) para servicio ${s.codigo} (${s.nombre}).\nNuevo precio (S/):`,
+    String(s.precio)
+  );
+  if (nuevoPrecioStr === null) return;
+
+  const nuevoHorario = prompt(
+    `Nuevo horario para servicio ${s.codigo} (deja igual si no cambia):`,
+    s.horario
+  );
+  if (nuevoHorario === null) return;
+
+  const cuerpo = {
+    precio: Number(nuevoPrecioStr),
+    horario: nuevoHorario.trim()
+  };
+
+  try {
+    const res = await fetchApi(`/servicios/${s.id}`, {
+      method: "PATCH",
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar servicio", "danger");
+  }
+}
+
+async function eliminarServicio(s) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el servicio ${s.codigo} (${s.nombre})?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetchApi(`/servicios/${s.id}`, { method: "DELETE" });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarResumenServicios();
+      await cargarServicios();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar servicio", "danger");
+  }
+}
+
+// --------------------- CRUD Tipos de Habitación (Jhoel) ---------------------
+
+function pintarTablaTipos(tipos) {
+  const tbody = document.querySelector("#tabla-tipos tbody");
+  tbody.innerHTML = "";
+
+  if (tipos.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "text-center text-body-secondary py-3";
+    td.textContent = "No se encontraron tipos de habitación.";
+    tr.append(td);
+    tbody.append(tr);
+    return;
+  }
+
+  for (const t of tipos) {
+    const tr = document.createElement("tr");
+
+    const tdCodigo = document.createElement("td");
+    tdCodigo.className = "fw-semibold";
+    tdCodigo.textContent = t.codigo;
+
+    const tdNombre = document.createElement("td");
+    tdNombre.textContent = t.nombre;
+
+    const tdCapacidad = document.createElement("td");
+    tdCapacidad.textContent = `${t.capacidad_maxima} pers.`;
+
+    const tdTarifa = document.createElement("td");
+    tdTarifa.textContent = Number(t.tarifa_base).toFixed(2);
+
+    const tdDesc = document.createElement("td");
+    tdDesc.textContent = t.descripcion;
+
+    const tdAcciones = document.createElement("td");
+    tdAcciones.className = "acciones-celda";
+
+    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
+    const btnPatch = document.createElement("button");
+    btnPatch.type = "button";
+    btnPatch.className = "btn btn-outline-warning btn-sm me-1";
+    btnPatch.textContent = "Tarifa/Cap.";
+    btnPatch.addEventListener("click", () => cambiarRapidoTipo(t));
+    tdAcciones.append(btnPatch);
+
+    // Botones PUT y DELETE solo visibles para ADMIN
+    if (esAdmin()) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn btn-outline-primary btn-sm me-1";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => cargarTipoEnFormulario(t));
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.className = "btn btn-outline-danger btn-sm";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => eliminarTipoHabitacion(t));
+
+      tdAcciones.append(btnEditar, btnEliminar);
+    }
+
+    tr.append(tdCodigo, tdNombre, tdCapacidad, tdTarifa, tdDesc, tdAcciones);
+    tbody.append(tr);
+  }
+}
+
+async function cargarTiposHabitacionTabla() {
+  try {
+    const query = `?buscar=${encodeURIComponent(busquedaActualTipos)}&pagina=${paginaActualTipos}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/tipos_habitacion${query}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar tipos de habitación", "danger");
+      return;
+    }
+
+    totalPaginasTipos = res.datos.totalPaginas || 1;
+    pintarTablaTipos(res.datos.datos || []);
+
+    document.querySelector("#badge-total-tipos").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-tipo").textContent = `Página ${res.datos.pagina} de ${totalPaginasTipos}`;
+    document.querySelector("#btn-anterior-tipo").disabled = paginaActualTipos <= 1;
+    document.querySelector("#btn-siguiente-tipo").disabled = paginaActualTipos >= totalPaginasTipos;
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar tipos de habitación", "danger");
+  }
+}
+
+function cargarTipoEnFormulario(t) {
+  document.querySelector("#tipo-id").value = t.id;
+  document.querySelector("#tipo-codigo").value = t.codigo;
+  document.querySelector("#tipo-nombre").value = t.nombre;
+  document.querySelector("#tipo-capacidad").value = t.capacidad_maxima;
+  document.querySelector("#tipo-tarifa").value = t.tarifa_base;
+  document.querySelector("#tipo-descripcion").value = t.descripcion || "";
+
+  document.querySelector("#titulo-form-tipo").textContent = `Editar tipo ${t.codigo} (PUT)`;
+  document.querySelector("#btn-guardar-tipo").textContent = "Actualizar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.remove("d-none");
+}
+
+function resetFormularioTipo() {
+  document.querySelector("#form-tipo").reset();
+  document.querySelector("#tipo-id").value = "";
+  document.querySelector("#titulo-form-tipo").textContent = "Registrar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").textContent = "Guardar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.add("d-none");
+}
+
+async function guardarTipoHabitacion(evento) {
+  evento.preventDefault();
+
+  const id = document.querySelector("#tipo-id").value;
+  const cuerpo = {
+    codigo: document.querySelector("#tipo-codigo").value.trim(),
+    nombre: document.querySelector("#tipo-nombre").value.trim(),
+    capacidad_maxima: Number(document.querySelector("#tipo-capacidad").value),
+    tarifa_base: Number(document.querySelector("#tipo-tarifa").value),
+    descripcion: document.querySelector("#tipo-descripcion").value.trim()
+  };
+
+  const metodo = id ? "PUT" : "POST";
+  const ruta = id ? `/tipos_habitacion/${id}` : "/tipos_habitacion";
+
+  try {
+    const res = await fetchApi(ruta, {
+      method: metodo,
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioTipo();
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar tipo de habitación", "danger");
+  }
+}
+
+async function cambiarRapidoTipo(t) {
+  const nuevaTarifaStr = prompt(
+    `Cambio rápido (PATCH) para ${t.codigo} (${t.nombre}).\nNueva tarifa base en S/:`,
+    String(t.tarifa_base)
+  );
+  if (nuevaTarifaStr === null) return;
+
+  const nuevaCapStr = prompt(
+    `Nueva capacidad máxima para ${t.codigo} (1 a 20):`,
+    String(t.capacidad_maxima)
+  );
+  if (nuevaCapStr === null) return;
+
+  const cuerpo = {
+    tarifa_base: Number(nuevaTarifaStr),
+    capacidad_maxima: Number(nuevaCapStr)
+  };
+
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, {
+      method: "PATCH",
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar tipo de habitación", "danger");
+  }
+}
+
+async function eliminarTipoHabitacion(t) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el tipo ${t.codigo} (${t.nombre})?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, { method: "DELETE" });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar tipo de habitación", "danger");
+  }
+}
+
 // --------------------- Navegación de Pestañas y Eventos ---------------------
 
 document.querySelectorAll("#menu-pestanas .nav-link").forEach((boton) => {
   boton.addEventListener("click", () => {
+    ocultarAlerta();
     document.querySelectorAll("#menu-pestanas .nav-link").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".panel-tab").forEach((p) => p.classList.add("d-none"));
 
@@ -434,6 +973,8 @@ document.querySelectorAll("#menu-pestanas .nav-link").forEach((boton) => {
 
 document.querySelector("#form-login").addEventListener("submit", iniciarSesion);
 document.querySelector("#btn-logout").addEventListener("click", () => cerrarSesion("Sesión cerrada correctamente."));
+
+// Habitaciones
 document.querySelector("#form-habitacion").addEventListener("submit", guardarHabitacion);
 document.querySelector("#btn-cancelar-edicion").addEventListener("click", resetFormularioHabitacion);
 
@@ -463,6 +1004,7 @@ document.querySelector("#btn-siguiente-hab").addEventListener("click", () => {
     cargarHabitaciones();
   }
 });
+
 
 // --------------------- Recurso Clientes (Ricardo Jesús Vargas Muñoz) ---------------------
 
@@ -738,6 +1280,68 @@ document.querySelector("#btn-siguiente-cli")?.addEventListener("click", () => {
   if (paginaActualCli < totalPaginasCli) {
     paginaActualCli++;
     cargarClientes();
+
+// Servicios
+document.querySelector("#form-servicio").addEventListener("submit", guardarServicio);
+document.querySelector("#btn-cancelar-edicion-srv").addEventListener("click", resetFormularioServicio);
+document.querySelector("#btn-ver-srv").addEventListener("click", verDetalleServicio);
+
+document.querySelector("#btn-buscar-srv").addEventListener("click", () => {
+  busquedaServicios = document.querySelector("#buscar-srv").value.trim();
+  paginaServicios = 1;
+  cargarServicios();
+});
+
+document.querySelector("#btn-limpiar-srv").addEventListener("click", () => {
+  document.querySelector("#buscar-srv").value = "";
+  busquedaServicios = "";
+  paginaServicios = 1;
+  cargarServicios();
+});
+
+document.querySelector("#btn-anterior-srv").addEventListener("click", () => {
+  if (paginaServicios > 1) {
+    paginaServicios--;
+    cargarServicios();
+  }
+});
+
+document.querySelector("#btn-siguiente-srv").addEventListener("click", () => {
+  if (paginaServicios < totalPaginasServicios) {
+    paginaServicios++;
+    cargarServicios();
+  }
+});
+
+// Tipos de habitación
+document.querySelector("#form-tipo").addEventListener("submit", guardarTipoHabitacion);
+document.querySelector("#btn-cancelar-edicion-tipo").addEventListener("click", resetFormularioTipo);
+
+document.querySelector("#btn-buscar-tipo").addEventListener("click", () => {
+  busquedaActualTipos = document.querySelector("#buscar-tipo").value.trim();
+  paginaActualTipos = 1;
+  cargarTiposHabitacionTabla();
+});
+
+document.querySelector("#btn-limpiar-tipo").addEventListener("click", () => {
+  document.querySelector("#buscar-tipo").value = "";
+  busquedaActualTipos = "";
+  paginaActualTipos = 1;
+  cargarTiposHabitacionTabla();
+});
+
+document.querySelector("#btn-anterior-tipo").addEventListener("click", () => {
+  if (paginaActualTipos > 1) {
+    paginaActualTipos--;
+    cargarTiposHabitacionTabla();
+  }
+});
+
+document.querySelector("#btn-siguiente-tipo").addEventListener("click", () => {
+  if (paginaActualTipos < totalPaginasTipos) {
+    paginaActualTipos++;
+    cargarTiposHabitacionTabla();
+
   }
 });
 
