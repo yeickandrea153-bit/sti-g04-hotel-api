@@ -7,9 +7,13 @@ import { noEncontrado, manejadorErrores } from "./middlewares/errores.js";
 import authRoutes from "./routes/auth.routes.js";
 import habitacionesRoutes from "./routes/habitaciones.routes.js";
 
+import clientesRoutes from "./routes/clientes.routes.js";
+
+
 import serviciosRoutes from "./routes/servicios.routes.js";
 
 import tiposHabitacionRoutes from "./routes/tiposHabitacion.routes.js";
+
 
 import docsRoutes from "./routes/docs.routes.js";
 
@@ -33,11 +37,16 @@ app.use(express.json());
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/habitaciones", habitacionesRoutes);
 
+app.use("/api/v1/clientes", clientesRoutes);
+// (Los demás integrantes agregarán aquí: /api/v1/tipos_habitacion, /api/v1/servicios)
+
+
 app.use("/api/v1/servicios", serviciosRoutes);
 
 app.use("/api/v1/tipos_habitacion", tiposHabitacionRoutes);
 
 // (Los integrantes agregarán aquí: /api/v1/tipos_habitacion, /api/v1/servicios, /api/v1/clientes)
+
 app.use("/api-docs", docsRoutes);
 app.use("/web", express.static(path.resolve("web")));
 
