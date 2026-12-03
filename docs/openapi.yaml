@@ -9,6 +9,8 @@ info:
   contact:
     name: Marco Antonio Aroata Coaquira (Coordinador G04)
 servers:
+  - url: /api/v1
+    description: Servidor actual (Producción HTTPS / Local)
   - url: http://localhost:3000/api/v1
     description: Servidor local de desarrollo
 tags:

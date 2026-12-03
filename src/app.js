@@ -1,4 +1,5 @@
 import "dotenv/config";
+import path from "node:path";
 import express from "express";
 import cors from "cors";
 import { registrarSolicitud } from "./middlewares/registrarSolicitud.js";
@@ -38,6 +39,7 @@ app.use("/api/v1/tipos_habitacion", tiposHabitacionRoutes);
 
 // (Los integrantes agregarán aquí: /api/v1/tipos_habitacion, /api/v1/servicios, /api/v1/clientes)
 app.use("/api-docs", docsRoutes);
+app.use("/web", express.static(path.resolve("web")));
 
 // 5. Ruta inexistente (404)
 app.use(noEncontrado);

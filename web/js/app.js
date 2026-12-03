@@ -1,24 +1,20 @@
 // ============================================================================
-// Página Web de Pruebas Base — Hotel Punta Azul (Grupo 04)
-// Consume la API REST con fetch, JSON y autenticación JWT en sessionStorage.
+// Página Web de Pruebas — Sistema de Gestión Hotelera "Hotel Punta Azul" (G04)
+// Consume los 4 recursos de la API REST con fetch, JSON y JWT en sessionStorage.
 // ============================================================================
 
-const API_BASE = "http://localhost:3000/api/v1";
+const API_BASE =
+  window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"
+    ? "http://localhost:3000/api/v1"
+    : `${window.location.origin}/api/v1`;
 const LIMITE_POR_PAGINA = 5;
 
-let paginaActual = 1;
-let totalPaginas = 1;
-let busquedaActual = "";
+// Estado de paginación y búsqueda por módulo
+let paginaActual = 1, totalPaginas = 1, busquedaActual = "";
+let paginaActualTipos = 1, totalPaginasTipos = 1, busquedaActualTipos = "";
+let paginaServicios = 1, totalPaginasServicios = 1, busquedaServicios = "";
+let paginaClientes = 1, totalPaginasClientes = 1, busquedaClientes = "";
 
-let paginaServicios = 1;
-let totalPaginasServicios = 1;
-let busquedaServicios = "";
-
-let paginaActualTipos = 1;
-let totalPaginasTipos = 1;
-let busquedaActualTipos = "";
-
-// Respaldo temporal de tipos mientras se integra /api/v1/tipos_habitacion/resumen
 const TIPOS_RESPALDO = [
   { id: 1, codigo: "IND-EST", nombre: "Individual Estándar" },
   { id: 2, codigo: "DOB-EST", nombre: "Doble Estándar" },
@@ -34,16 +30,31 @@ const TIPOS_RESPALDO = [
 
 // --------------------- Utilidades de UI y Sesión ---------------------
 
+function estaEnLogin() {
+  return !document.querySelector("#vista-login").classList.contains("d-none");
+}
+
 function mostrarAlerta(codigo, mensaje, tipo = "info") {
-  const alerta = document.querySelector("#alerta");
-  alerta.className = `alert alert-${tipo}`;
-  alerta.textContent = codigo ? `[HTTP ${codigo}] ${mensaje}` : mensaje;
+  const texto = codigo ? `[HTTP ${codigo}] ${mensaje}` : mensaje;
+  const alertaLogin = document.querySelector("#alerta-login");
+  const alertaPanel = document.querySelector("#alerta");
+
+  if (estaEnLogin()) {
+    alertaLogin.className = `alert hotel-alert-inline alert-${tipo} mb-3`;
+    alertaLogin.textContent = texto;
+  } else {
+    alertaPanel.className = `alert hotel-alert alert-${tipo}`;
+    alertaPanel.textContent = texto;
+  }
 }
 
 function ocultarAlerta() {
-  const alerta = document.querySelector("#alerta");
-  alerta.className = "alert d-none";
-  alerta.textContent = "";
+  const alertaLogin = document.querySelector("#alerta-login");
+  const alertaPanel = document.querySelector("#alerta");
+  alertaLogin.className = "alert hotel-alert-inline d-none mb-3";
+  alertaLogin.textContent = "";
+  alertaPanel.className = "alert hotel-alert d-none";
+  alertaPanel.textContent = "";
 }
 
 function obtenerRol() {
@@ -63,7 +74,8 @@ function encabezadosAuth() {
 
 function cerrarSesion(mensaje = null, codigo = null) {
   sessionStorage.clear();
-  document.querySelector("#vista-panel").classList.add("d-none");
+  document.querySelector("#barra-principal").classList.add("d-none");
+  document.querySelector("#contenedor-panel").classList.add("d-none");
   document.querySelector("#barra-usuario").classList.add("d-none");
   document.querySelector("#barra-usuario").classList.remove("d-flex");
   document.querySelector("#vista-login").classList.remove("d-none");
@@ -72,33 +84,25 @@ function cerrarSesion(mensaje = null, codigo = null) {
 }
 
 function aplicarPermisosPorRol() {
-  const bloqueForm = document.querySelector("#bloque-form-habitacion");
-  const bloqueTabla = document.querySelector("#bloque-tabla-habitaciones");
+  const pares = [
+    ["#bloque-form-habitacion", "#bloque-tabla-habitaciones"],
+    ["#bloque-form-tipo", "#bloque-tabla-tipos"],
+    ["#bloque-form-servicio", "#bloque-tabla-servicios"],
+    ["#bloque-form-cliente", "#bloque-tabla-clientes"]
+  ];
 
-  const bloqueFormSrv = document.querySelector("#bloque-form-servicio");
-  const bloqueTablaSrv = document.querySelector("#bloque-tabla-servicios");
+  for (const [selForm, selTabla] of pares) {
+    const bloqueForm = document.querySelector(selForm);
+    const bloqueTabla = document.querySelector(selTabla);
+    if (!bloqueForm || !bloqueTabla) continue;
 
-  const bloqueFormTipo = document.querySelector("#bloque-form-tipo");
-  const bloqueTablaTipos = document.querySelector("#bloque-tabla-tipos");
-
-  if (esAdmin()) {
-    bloqueForm.classList.remove("d-none");
-    bloqueTabla.className = "col-lg-8";
-
-    bloqueFormSrv.classList.remove("d-none");
-    bloqueTablaSrv.className = "col-lg-8";
-
-    bloqueFormTipo.classList.remove("d-none");
-    bloqueTablaTipos.className = "col-lg-8";
-  } else {
-    bloqueForm.classList.add("d-none");
-    bloqueTabla.className = "col-12";
-
-    bloqueFormSrv.classList.add("d-none");
-    bloqueTablaSrv.className = "col-12";
-
-    bloqueFormTipo.classList.add("d-none");
-    bloqueTablaTipos.className = "col-12";
+    if (esAdmin()) {
+      bloqueForm.classList.remove("d-none");
+      bloqueTabla.className = "col-lg-8";
+    } else {
+      bloqueForm.classList.add("d-none");
+      bloqueTabla.className = "col-12";
+    }
   }
 }
 
@@ -107,7 +111,8 @@ async function mostrarPanel() {
   const rol = obtenerRol();
 
   document.querySelector("#vista-login").classList.add("d-none");
-  document.querySelector("#vista-panel").classList.remove("d-none");
+  document.querySelector("#barra-principal").classList.remove("d-none");
+  document.querySelector("#contenedor-panel").classList.remove("d-none");
   document.querySelector("#barra-usuario").classList.remove("d-none");
   document.querySelector("#barra-usuario").classList.add("d-flex");
   document.querySelector("#info-usuario").textContent = `Usuario: ${usuario} | Rol: ${rol}`;
@@ -115,11 +120,11 @@ async function mostrarPanel() {
   aplicarPermisosPorRol();
   await cargarTiposHabitacion();
   await cargarHabitaciones();
-
+  await cargarTiposHabitacionTabla();
   await cargarResumenServicios();
   await cargarServicios();
-
-  await cargarTiposHabitacionTabla();
+  await cargarResumenClientes();
+  await cargarClientes(true);
 }
 
 // Helper centralizado para detectar 401 automáticamente en cualquier fetch
@@ -142,6 +147,12 @@ async function fetchApi(ruta, opciones = {}) {
   }
 
   return { status: respuesta.status, ok: respuesta.ok, datos };
+}
+
+function formatearError(datos) {
+  return Array.isArray(datos.errores)
+    ? `${datos.mensaje}: ${datos.errores.join(" | ")}`
+    : datos.mensaje;
 }
 
 // --------------------- Autenticación (Login) ---------------------
@@ -172,15 +183,17 @@ async function iniciarSesion(evento) {
     sessionStorage.setItem("usuario", datos.usuario);
     sessionStorage.setItem("rol", datos.rol);
 
-    mostrarAlerta(respuesta.status, `Bienvenido ${datos.nombre_completo} (${datos.rol})`, "success");
     await mostrarPanel();
+    mostrarAlerta(respuesta.status, `Bienvenido ${datos.nombre_completo} (${datos.rol})`, "success");
   } catch (error) {
     console.error(error);
     mostrarAlerta(null, "No se pudo conectar con la API. Verifica que Node esté ejecutándose y CORS configurado.", "danger");
   }
 }
 
-// --------------------- Tipos de Habitación (<select>) ---------------------
+// ============================================================================
+// 1. MÓDULO HABITACIONES (Marco Antonio Aroata Coaquira)
+// ============================================================================
 
 function poblarSelectTipos(lista) {
   const selectHab = document.querySelector("#hab-tipo");
@@ -202,8 +215,7 @@ function poblarSelectTipos(lista) {
     selectHab.append(opt);
 
     if (selectResumen) {
-      const opt2 = opt.cloneNode(true);
-      selectResumen.append(opt2);
+      selectResumen.append(opt.cloneNode(true));
     }
   }
 }
@@ -217,18 +229,16 @@ async function cargarTiposHabitacion() {
       return;
     }
   } catch (error) {
-    console.warn("Endpoint /tipos_habitacion/resumen aún no integrado, usando respaldo local.", error);
+    console.warn("Usando respaldo local para /tipos_habitacion/resumen.", error);
   }
   poblarSelectTipos(TIPOS_RESPALDO);
 }
 
-// --------------------- CRUD Habitaciones ---------------------
-
 function claseEstado(estado) {
-  if (estado === "DISPONIBLE") return "text-bg-success";
-  if (estado === "OCUPADA") return "text-bg-danger";
-  if (estado === "LIMPIEZA") return "text-bg-warning";
-  return "text-bg-secondary";
+  if (estado === "DISPONIBLE") return "estado-disponible";
+  if (estado === "OCUPADA") return "estado-ocupada";
+  if (estado === "LIMPIEZA") return "estado-limpieza";
+  return "estado-mantenimiento";
 }
 
 function pintarTablaHabitaciones(habitaciones) {
@@ -239,32 +249,34 @@ function pintarTablaHabitaciones(habitaciones) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 7;
-    td.className = "text-center text-body-secondary py-3";
+    td.className = "text-center text-body-secondary py-4";
     td.textContent = "No se encontraron habitaciones.";
     tr.append(td);
     tbody.append(tr);
     return;
   }
 
-  for (const h of habitaciones) {
+  habitaciones.forEach((h, indice) => {
     const tr = document.createElement("tr");
+    tr.style.animationDelay = `${indice * 40}ms`;
 
     const tdNum = document.createElement("td");
-    tdNum.className = "fw-semibold";
-    tdNum.textContent = h.numero;
+    tdNum.className = "fw-bold text-ocean";
+    tdNum.textContent = `#${h.numero}`;
 
     const tdTipo = document.createElement("td");
     tdTipo.textContent = h.tipo_nombre || `Tipo #${h.tipo_id}`;
 
     const tdPiso = document.createElement("td");
-    tdPiso.textContent = h.piso;
+    tdPiso.textContent = `Piso ${h.piso}`;
 
     const tdPrecio = document.createElement("td");
-    tdPrecio.textContent = Number(h.precio_noche).toFixed(2);
+    tdPrecio.className = "fw-semibold";
+    tdPrecio.textContent = `S/ ${Number(h.precio_noche).toFixed(2)}`;
 
     const tdEstado = document.createElement("td");
     const badge = document.createElement("span");
-    badge.className = `badge badge-estado ${claseEstado(h.estado)}`;
+    badge.className = `badge-estado ${claseEstado(h.estado)}`;
     badge.textContent = h.estado;
     tdEstado.append(badge);
 
@@ -274,7 +286,6 @@ function pintarTablaHabitaciones(habitaciones) {
     const tdAcciones = document.createElement("td");
     tdAcciones.className = "acciones-celda";
 
-    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
     const btnPatch = document.createElement("button");
     btnPatch.type = "button";
     btnPatch.className = "btn btn-outline-warning btn-sm me-1";
@@ -282,7 +293,6 @@ function pintarTablaHabitaciones(habitaciones) {
     btnPatch.addEventListener("click", () => cambiarRapidoHabitacion(h));
     tdAcciones.append(btnPatch);
 
-    // Botones PUT y DELETE solo visibles para ADMIN
     if (esAdmin()) {
       const btnEditar = document.createElement("button");
       btnEditar.type = "button";
@@ -301,7 +311,7 @@ function pintarTablaHabitaciones(habitaciones) {
 
     tr.append(tdNum, tdTipo, tdPiso, tdPrecio, tdEstado, tdVista, tdAcciones);
     tbody.append(tr);
-  }
+  });
 }
 
 async function cargarHabitaciones() {
@@ -340,7 +350,7 @@ function cargarEnFormulario(h) {
 
   document.querySelector("#titulo-form-hab").textContent = `Editar habitación #${h.numero} (PUT)`;
   document.querySelector("#btn-guardar-hab").textContent = "Actualizar habitación";
-  document.querySelector("#btn-guardar-hab").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-guardar-hab").className = "btn btn-hotel-primary btn-sm w-100 py-2";
   document.querySelector("#btn-cancelar-edicion").classList.remove("d-none");
 }
 
@@ -349,13 +359,12 @@ function resetFormularioHabitacion() {
   document.querySelector("#hab-id").value = "";
   document.querySelector("#titulo-form-hab").textContent = "Registrar habitación";
   document.querySelector("#btn-guardar-hab").textContent = "Guardar habitación";
-  document.querySelector("#btn-guardar-hab").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-guardar-hab").className = "btn btn-hotel-success btn-sm w-100 py-2";
   document.querySelector("#btn-cancelar-edicion").classList.add("d-none");
 }
 
 async function guardarHabitacion(evento) {
   evento.preventDefault();
-
   const id = document.querySelector("#hab-id").value;
   const cuerpo = {
     numero: document.querySelector("#hab-numero").value.trim(),
@@ -367,12 +376,9 @@ async function guardarHabitacion(evento) {
     descripcion: document.querySelector("#hab-descripcion").value.trim() || null
   };
 
-  const metodo = id ? "PUT" : "POST";
-  const ruta = id ? `/habitaciones/${id}` : "/habitaciones";
-
   try {
-    const res = await fetchApi(ruta, {
-      method: metodo,
+    const res = await fetchApi(id ? `/habitaciones/${id}` : "/habitaciones", {
+      method: id ? "PUT" : "POST",
       body: JSON.stringify(cuerpo)
     });
     if (!res) return;
@@ -382,10 +388,7 @@ async function guardarHabitacion(evento) {
       await cargarHabitaciones();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
@@ -406,15 +409,13 @@ async function cambiarRapidoHabitacion(h) {
   );
   if (nuevoPrecioStr === null) return;
 
-  const cuerpo = {
-    estado: nuevoEstado.trim().toUpperCase(),
-    precio_noche: Number(nuevoPrecioStr)
-  };
-
   try {
     const res = await fetchApi(`/habitaciones/${h.id}`, {
       method: "PATCH",
-      body: JSON.stringify(cuerpo)
+      body: JSON.stringify({
+        estado: nuevoEstado.trim().toUpperCase(),
+        precio_noche: Number(nuevoPrecioStr)
+      })
     });
     if (!res) return;
 
@@ -422,10 +423,7 @@ async function cambiarRapidoHabitacion(h) {
       await cargarHabitaciones();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
@@ -434,14 +432,10 @@ async function cambiarRapidoHabitacion(h) {
 }
 
 async function eliminarHabitacion(h) {
-  if (!confirm(`¿Seguro que deseas eliminar lógicamente la habitación ${h.numero}?`)) {
-    return;
-  }
-
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente la habitación ${h.numero}?`)) return;
   try {
     const res = await fetchApi(`/habitaciones/${h.id}`, { method: "DELETE" });
     if (!res) return;
-
     if (res.ok) {
       await cargarHabitaciones();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
@@ -454,16 +448,220 @@ async function eliminarHabitacion(h) {
   }
 }
 
-// --------------------- CRUD Servicios (Joseph Daniel Cuito Mendoza) ---------------------
+// ============================================================================
+// 2. MÓDULO TIPOS DE HABITACIÓN (Jhoel Cristian Huanacuni Chura)
+// ============================================================================
+
+function pintarTablaTipos(tipos) {
+  const tbody = document.querySelector("#tabla-tipos tbody");
+  tbody.innerHTML = "";
+
+  if (tipos.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "text-center text-body-secondary py-4";
+    td.textContent = "No se encontraron tipos de habitación.";
+    tr.append(td);
+    tbody.append(tr);
+    return;
+  }
+
+  tipos.forEach((t, indice) => {
+    const tr = document.createElement("tr");
+    tr.style.animationDelay = `${indice * 40}ms`;
+
+    const tdCodigo = document.createElement("td");
+    tdCodigo.className = "fw-bold text-ocean";
+    tdCodigo.textContent = t.codigo;
+
+    const tdNombre = document.createElement("td");
+    tdNombre.textContent = t.nombre;
+
+    const tdCapacidad = document.createElement("td");
+    tdCapacidad.textContent = `${t.capacidad_maxima} pers.`;
+
+    const tdTarifa = document.createElement("td");
+    tdTarifa.className = "fw-semibold";
+    tdTarifa.textContent = `S/ ${Number(t.tarifa_base).toFixed(2)}`;
+
+    const tdDesc = document.createElement("td");
+    tdDesc.textContent = t.descripcion;
+
+    const tdAcciones = document.createElement("td");
+    tdAcciones.className = "acciones-celda";
+
+    const btnPatch = document.createElement("button");
+    btnPatch.type = "button";
+    btnPatch.className = "btn btn-outline-warning btn-sm me-1";
+    btnPatch.textContent = "Tarifa/Cap.";
+    btnPatch.addEventListener("click", () => cambiarRapidoTipo(t));
+    tdAcciones.append(btnPatch);
+
+    if (esAdmin()) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "btn btn-outline-primary btn-sm me-1";
+      btnEditar.textContent = "Editar";
+      btnEditar.addEventListener("click", () => cargarTipoEnFormulario(t));
+
+      const btnEliminar = document.createElement("button");
+      btnEliminar.type = "button";
+      btnEliminar.className = "btn btn-outline-danger btn-sm";
+      btnEliminar.textContent = "Eliminar";
+      btnEliminar.addEventListener("click", () => eliminarTipoHabitacion(t));
+
+      tdAcciones.append(btnEditar, btnEliminar);
+    }
+
+    tr.append(tdCodigo, tdNombre, tdCapacidad, tdTarifa, tdDesc, tdAcciones);
+    tbody.append(tr);
+  });
+}
+
+async function cargarTiposHabitacionTabla() {
+  try {
+    const query = `?buscar=${encodeURIComponent(busquedaActualTipos)}&pagina=${paginaActualTipos}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/tipos_habitacion${query}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar tipos de habitación", "danger");
+      return;
+    }
+
+    totalPaginasTipos = res.datos.totalPaginas || 1;
+    pintarTablaTipos(res.datos.datos || []);
+
+    document.querySelector("#badge-total-tipos").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-tipo").textContent = `Página ${res.datos.pagina} de ${totalPaginasTipos}`;
+    document.querySelector("#btn-anterior-tipo").disabled = paginaActualTipos <= 1;
+    document.querySelector("#btn-siguiente-tipo").disabled = paginaActualTipos >= totalPaginasTipos;
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al consultar tipos de habitación", "danger");
+  }
+}
+
+function cargarTipoEnFormulario(t) {
+  document.querySelector("#tipo-id").value = t.id;
+  document.querySelector("#tipo-codigo").value = t.codigo;
+  document.querySelector("#tipo-nombre").value = t.nombre;
+  document.querySelector("#tipo-capacidad").value = t.capacidad_maxima;
+  document.querySelector("#tipo-tarifa").value = t.tarifa_base;
+  document.querySelector("#tipo-descripcion").value = t.descripcion || "";
+
+  document.querySelector("#titulo-form-tipo").textContent = `Editar tipo ${t.codigo} (PUT)`;
+  document.querySelector("#btn-guardar-tipo").textContent = "Actualizar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-hotel-primary btn-sm w-100 py-2";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.remove("d-none");
+}
+
+function resetFormularioTipo() {
+  document.querySelector("#form-tipo").reset();
+  document.querySelector("#tipo-id").value = "";
+  document.querySelector("#titulo-form-tipo").textContent = "Registrar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").textContent = "Guardar tipo de habitación";
+  document.querySelector("#btn-guardar-tipo").className = "btn btn-hotel-success btn-sm w-100 py-2";
+  document.querySelector("#btn-cancelar-edicion-tipo").classList.add("d-none");
+}
+
+async function guardarTipoHabitacion(evento) {
+  evento.preventDefault();
+  const id = document.querySelector("#tipo-id").value;
+  const cuerpo = {
+    codigo: document.querySelector("#tipo-codigo").value.trim(),
+    nombre: document.querySelector("#tipo-nombre").value.trim(),
+    capacidad_maxima: Number(document.querySelector("#tipo-capacidad").value),
+    tarifa_base: Number(document.querySelector("#tipo-tarifa").value),
+    descripcion: document.querySelector("#tipo-descripcion").value.trim()
+  };
+
+  try {
+    const res = await fetchApi(id ? `/tipos_habitacion/${id}` : "/tipos_habitacion", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioTipo();
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar tipo de habitación", "danger");
+  }
+}
+
+async function cambiarRapidoTipo(t) {
+  const nuevaTarifaStr = prompt(
+    `Cambio rápido (PATCH) para ${t.codigo} (${t.nombre}).\nNueva tarifa base en S/:`,
+    String(t.tarifa_base)
+  );
+  if (nuevaTarifaStr === null) return;
+
+  const nuevaCapStr = prompt(
+    `Nueva capacidad máxima para ${t.codigo} (1 a 20):`,
+    String(t.capacidad_maxima)
+  );
+  if (nuevaCapStr === null) return;
+
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        tarifa_base: Number(nuevaTarifaStr),
+        capacidad_maxima: Number(nuevaCapStr)
+      })
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar tipo de habitación", "danger");
+  }
+}
+
+async function eliminarTipoHabitacion(t) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el tipo ${t.codigo} (${t.nombre})?`)) return;
+  try {
+    const res = await fetchApi(`/tipos_habitacion/${t.id}`, { method: "DELETE" });
+    if (!res) return;
+    if (res.ok) {
+      await cargarTiposHabitacion();
+      await cargarTiposHabitacionTabla();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar tipo de habitación", "danger");
+  }
+}
+
+// ============================================================================
+// 3. MÓDULO SERVICIOS (Joseph Daniel Cuito Mendoza)
+// ============================================================================
 
 async function cargarResumenServicios() {
   try {
     const res = await fetchApi("/servicios/resumen");
     if (!res) return;
-
     const select = document.querySelector("#select-resumen-srv");
     select.innerHTML = "";
-
     if (!res.ok || !Array.isArray(res.datos.datos)) return;
 
     for (const s of res.datos.datos) {
@@ -480,15 +678,13 @@ async function cargarResumenServicios() {
 async function verDetalleServicio() {
   const id = document.querySelector("#select-resumen-srv").value;
   if (!id) return;
-
   try {
     const res = await fetchApi(`/servicios/${id}`);
     if (!res) return;
-
     if (res.ok) {
       const s = res.datos;
       mostrarAlerta(
-        null,
+        res.status,
         `${s.nombre} | ${s.categoria} | S/ ${Number(s.precio).toFixed(2)} | ${s.horario} — ${s.descripcion}`,
         "info"
       );
@@ -509,18 +705,19 @@ function pintarTablaServicios(servicios) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 6;
-    td.className = "text-center text-body-secondary py-3";
+    td.className = "text-center text-body-secondary py-4";
     td.textContent = "No se encontraron servicios.";
     tr.append(td);
     tbody.append(tr);
     return;
   }
 
-  for (const s of servicios) {
+  servicios.forEach((s, indice) => {
     const tr = document.createElement("tr");
+    tr.style.animationDelay = `${indice * 40}ms`;
 
     const tdCod = document.createElement("td");
-    tdCod.className = "fw-semibold";
+    tdCod.className = "fw-bold text-ocean";
     tdCod.textContent = s.codigo;
 
     const tdNom = document.createElement("td");
@@ -530,7 +727,8 @@ function pintarTablaServicios(servicios) {
     tdCat.textContent = s.categoria;
 
     const tdPrecio = document.createElement("td");
-    tdPrecio.textContent = Number(s.precio).toFixed(2);
+    tdPrecio.className = "fw-semibold";
+    tdPrecio.textContent = `S/ ${Number(s.precio).toFixed(2)}`;
 
     const tdHorario = document.createElement("td");
     tdHorario.textContent = s.horario;
@@ -538,7 +736,6 @@ function pintarTablaServicios(servicios) {
     const tdAcciones = document.createElement("td");
     tdAcciones.className = "acciones-celda";
 
-    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
     const btnPatch = document.createElement("button");
     btnPatch.type = "button";
     btnPatch.className = "btn btn-outline-warning btn-sm me-1";
@@ -546,7 +743,6 @@ function pintarTablaServicios(servicios) {
     btnPatch.addEventListener("click", () => cambiarRapidoServicio(s));
     tdAcciones.append(btnPatch);
 
-    // Botones PUT y DELETE solo visibles para ADMIN
     if (esAdmin()) {
       const btnEditar = document.createElement("button");
       btnEditar.type = "button";
@@ -565,7 +761,7 @@ function pintarTablaServicios(servicios) {
 
     tr.append(tdCod, tdNom, tdCat, tdPrecio, tdHorario, tdAcciones);
     tbody.append(tr);
-  }
+  });
 }
 
 async function cargarServicios() {
@@ -603,7 +799,7 @@ function cargarServicioEnFormulario(s) {
 
   document.querySelector("#titulo-form-srv").textContent = `Editar servicio ${s.codigo} (PUT)`;
   document.querySelector("#btn-guardar-srv").textContent = "Actualizar servicio";
-  document.querySelector("#btn-guardar-srv").className = "btn btn-primary btn-sm w-100";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-hotel-primary btn-sm w-100 py-2";
   document.querySelector("#btn-cancelar-edicion-srv").classList.remove("d-none");
 }
 
@@ -612,13 +808,12 @@ function resetFormularioServicio() {
   document.querySelector("#srv-id").value = "";
   document.querySelector("#titulo-form-srv").textContent = "Registrar servicio";
   document.querySelector("#btn-guardar-srv").textContent = "Guardar servicio";
-  document.querySelector("#btn-guardar-srv").className = "btn btn-success btn-sm w-100";
+  document.querySelector("#btn-guardar-srv").className = "btn btn-hotel-success btn-sm w-100 py-2";
   document.querySelector("#btn-cancelar-edicion-srv").classList.add("d-none");
 }
 
 async function guardarServicio(evento) {
   evento.preventDefault();
-
   const id = document.querySelector("#srv-id").value;
   const cuerpo = {
     codigo: document.querySelector("#srv-codigo").value.trim(),
@@ -629,12 +824,9 @@ async function guardarServicio(evento) {
     descripcion: document.querySelector("#srv-descripcion").value.trim()
   };
 
-  const metodo = id ? "PUT" : "POST";
-  const ruta = id ? `/servicios/${id}` : "/servicios";
-
   try {
-    const res = await fetchApi(ruta, {
-      method: metodo,
+    const res = await fetchApi(id ? `/servicios/${id}` : "/servicios", {
+      method: id ? "PUT" : "POST",
       body: JSON.stringify(cuerpo)
     });
     if (!res) return;
@@ -645,10 +837,7 @@ async function guardarServicio(evento) {
       await cargarServicios();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
@@ -669,15 +858,13 @@ async function cambiarRapidoServicio(s) {
   );
   if (nuevoHorario === null) return;
 
-  const cuerpo = {
-    precio: Number(nuevoPrecioStr),
-    horario: nuevoHorario.trim()
-  };
-
   try {
     const res = await fetchApi(`/servicios/${s.id}`, {
       method: "PATCH",
-      body: JSON.stringify(cuerpo)
+      body: JSON.stringify({
+        precio: Number(nuevoPrecioStr),
+        horario: nuevoHorario.trim()
+      })
     });
     if (!res) return;
 
@@ -686,10 +873,7 @@ async function cambiarRapidoServicio(s) {
       await cargarServicios();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
@@ -698,14 +882,10 @@ async function cambiarRapidoServicio(s) {
 }
 
 async function eliminarServicio(s) {
-  if (!confirm(`¿Seguro que deseas eliminar lógicamente el servicio ${s.codigo} (${s.nombre})?`)) {
-    return;
-  }
-
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente el servicio ${s.codigo} (${s.nombre})?`)) return;
   try {
     const res = await fetchApi(`/servicios/${s.id}`, { method: "DELETE" });
     if (!res) return;
-
     if (res.ok) {
       await cargarResumenServicios();
       await cargarServicios();
@@ -719,221 +899,240 @@ async function eliminarServicio(s) {
   }
 }
 
-// --------------------- CRUD Tipos de Habitación (Jhoel) ---------------------
+// ============================================================================
+// 4. MÓDULO CLIENTES / HUÉSPEDES (Ricardo Jesús Vargas Muñoz)
+// ============================================================================
 
-function pintarTablaTipos(tipos) {
-  const tbody = document.querySelector("#tabla-tipos tbody");
+async function cargarResumenClientes() {
+  try {
+    const res = await fetchApi("/clientes/resumen");
+    if (!res) return;
+    const select = document.querySelector("#cli-resumen-select");
+    select.innerHTML = "";
+    const optDefault = document.createElement("option");
+    optDefault.value = "";
+    if (!res.ok || !Array.isArray(res.datos.datos)) {
+      optDefault.textContent = "Pendiente de fusionar rama recurso-clientes";
+      select.append(optDefault);
+      return;
+    }
+
+    optDefault.textContent = `Resumen (/resumen): ${res.datos.datos.length} clientes activos`;
+    select.append(optDefault);
+    for (const c of res.datos.datos) {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.documento} - ${c.nombre_completo || (c.nombres + " " + c.apellidos)}`;
+      select.append(opt);
+    }
+  } catch (error) {
+    console.warn("Endpoint /clientes/resumen aún no fusionado en main.", error);
+  }
+}
+
+function pintarTablaClientes(clientes, mensajeVacio = "No se encontraron clientes.") {
+  const tbody = document.querySelector("#tabla-clientes tbody");
   tbody.innerHTML = "";
 
-  if (tipos.length === 0) {
+  if (clientes.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 6;
-    td.className = "text-center text-body-secondary py-3";
-    td.textContent = "No se encontraron tipos de habitación.";
+    td.className = "text-center text-body-secondary py-4";
+    td.textContent = mensajeVacio;
     tr.append(td);
     tbody.append(tr);
     return;
   }
 
-  for (const t of tipos) {
+  clientes.forEach((c, indice) => {
     const tr = document.createElement("tr");
+    tr.style.animationDelay = `${indice * 40}ms`;
 
-    const tdCodigo = document.createElement("td");
-    tdCodigo.className = "fw-semibold";
-    tdCodigo.textContent = t.codigo;
+    const tdDoc = document.createElement("td");
+    tdDoc.className = "fw-bold text-ocean";
+    tdDoc.textContent = c.documento;
 
-    const tdNombre = document.createElement("td");
-    tdNombre.textContent = t.nombre;
+    const tdNom = document.createElement("td");
+    tdNom.textContent = `${c.nombres} ${c.apellidos}`;
 
-    const tdCapacidad = document.createElement("td");
-    tdCapacidad.textContent = `${t.capacidad_maxima} pers.`;
+    const tdTel = document.createElement("td");
+    tdTel.textContent = c.telefono;
 
-    const tdTarifa = document.createElement("td");
-    tdTarifa.textContent = Number(t.tarifa_base).toFixed(2);
+    const tdCorreo = document.createElement("td");
+    tdCorreo.textContent = c.correo;
 
-    const tdDesc = document.createElement("td");
-    tdDesc.textContent = t.descripcion;
+    const tdNac = document.createElement("td");
+    tdNac.textContent = c.nacionalidad;
 
     const tdAcciones = document.createElement("td");
     tdAcciones.className = "acciones-celda";
 
-    // Botón PATCH rápido (disponible para ADMIN y OPERADOR)
     const btnPatch = document.createElement("button");
     btnPatch.type = "button";
     btnPatch.className = "btn btn-outline-warning btn-sm me-1";
-    btnPatch.textContent = "Tarifa/Cap.";
-    btnPatch.addEventListener("click", () => cambiarRapidoTipo(t));
+    btnPatch.textContent = "Tel./Correo";
+    btnPatch.addEventListener("click", () => cambiarRapidoCliente(c));
     tdAcciones.append(btnPatch);
 
-    // Botones PUT y DELETE solo visibles para ADMIN
     if (esAdmin()) {
       const btnEditar = document.createElement("button");
       btnEditar.type = "button";
       btnEditar.className = "btn btn-outline-primary btn-sm me-1";
       btnEditar.textContent = "Editar";
-      btnEditar.addEventListener("click", () => cargarTipoEnFormulario(t));
+      btnEditar.addEventListener("click", () => cargarClienteEnFormulario(c));
 
       const btnEliminar = document.createElement("button");
       btnEliminar.type = "button";
       btnEliminar.className = "btn btn-outline-danger btn-sm";
       btnEliminar.textContent = "Eliminar";
-      btnEliminar.addEventListener("click", () => eliminarTipoHabitacion(t));
+      btnEliminar.addEventListener("click", () => eliminarCliente(c));
 
       tdAcciones.append(btnEditar, btnEliminar);
     }
 
-    tr.append(tdCodigo, tdNombre, tdCapacidad, tdTarifa, tdDesc, tdAcciones);
+    tr.append(tdDoc, tdNom, tdTel, tdCorreo, tdNac, tdAcciones);
     tbody.append(tr);
-  }
+  });
 }
 
-async function cargarTiposHabitacionTabla() {
+async function cargarClientes(silencioso = false) {
   try {
-    const query = `?buscar=${encodeURIComponent(busquedaActualTipos)}&pagina=${paginaActualTipos}&limite=${LIMITE_POR_PAGINA}`;
-    const res = await fetchApi(`/tipos_habitacion${query}`);
+    const query = `?buscar=${encodeURIComponent(busquedaClientes)}&pagina=${paginaClientes}&limite=${LIMITE_POR_PAGINA}`;
+    const res = await fetchApi(`/clientes${query}`);
     if (!res) return;
 
     if (!res.ok) {
-      mostrarAlerta(res.status, res.datos.mensaje || "Error al listar tipos de habitación", "danger");
+      if (res.status === 404) {
+        pintarTablaClientes([], "Ruta /api/v1/clientes pendiente de fusionar (rama recurso-clientes).");
+        document.querySelector("#badge-total-cli").textContent = "Pendiente PR";
+        return;
+      }
+      if (!silencioso) mostrarAlerta(res.status, res.datos.mensaje || "Error al listar clientes", "danger");
       return;
     }
 
-    totalPaginasTipos = res.datos.totalPaginas || 1;
-    pintarTablaTipos(res.datos.datos || []);
+    totalPaginasClientes = res.datos.totalPaginas || 1;
+    pintarTablaClientes(res.datos.datos || []);
 
-    document.querySelector("#badge-total-tipos").textContent = `${res.datos.total} registros`;
-    document.querySelector("#info-pagina-tipo").textContent = `Página ${res.datos.pagina} de ${totalPaginasTipos}`;
-    document.querySelector("#btn-anterior-tipo").disabled = paginaActualTipos <= 1;
-    document.querySelector("#btn-siguiente-tipo").disabled = paginaActualTipos >= totalPaginasTipos;
+    document.querySelector("#badge-total-cli").textContent = `${res.datos.total} registros`;
+    document.querySelector("#info-pagina-cli").textContent = `Página ${res.datos.pagina} de ${totalPaginasClientes}`;
+    document.querySelector("#btn-anterior-cli").disabled = paginaClientes <= 1;
+    document.querySelector("#btn-siguiente-cli").disabled = paginaClientes >= totalPaginasClientes;
   } catch (error) {
     console.error(error);
-    mostrarAlerta(null, "Error de conexión al consultar tipos de habitación", "danger");
+    if (!silencioso) mostrarAlerta(null, "Error de conexión al consultar clientes", "danger");
   }
 }
 
-function cargarTipoEnFormulario(t) {
-  document.querySelector("#tipo-id").value = t.id;
-  document.querySelector("#tipo-codigo").value = t.codigo;
-  document.querySelector("#tipo-nombre").value = t.nombre;
-  document.querySelector("#tipo-capacidad").value = t.capacidad_maxima;
-  document.querySelector("#tipo-tarifa").value = t.tarifa_base;
-  document.querySelector("#tipo-descripcion").value = t.descripcion || "";
+function cargarClienteEnFormulario(c) {
+  document.querySelector("#cli-id").value = c.id;
+  document.querySelector("#cli-documento").value = c.documento;
+  document.querySelector("#cli-nombres").value = c.nombres;
+  document.querySelector("#cli-apellidos").value = c.apellidos;
+  document.querySelector("#cli-telefono").value = c.telefono;
+  document.querySelector("#cli-correo").value = c.correo;
+  document.querySelector("#cli-nacionalidad").value = c.nacionalidad;
 
-  document.querySelector("#titulo-form-tipo").textContent = `Editar tipo ${t.codigo} (PUT)`;
-  document.querySelector("#btn-guardar-tipo").textContent = "Actualizar tipo de habitación";
-  document.querySelector("#btn-guardar-tipo").className = "btn btn-primary btn-sm w-100";
-  document.querySelector("#btn-cancelar-edicion-tipo").classList.remove("d-none");
+  document.querySelector("#titulo-form-cli").textContent = `Editar cliente ${c.documento} (PUT)`;
+  document.querySelector("#btn-guardar-cli").textContent = "Actualizar cliente";
+  document.querySelector("#btn-guardar-cli").className = "btn btn-hotel-primary btn-sm w-100 py-2";
+  document.querySelector("#btn-cancelar-edicion-cli").classList.remove("d-none");
 }
 
-function resetFormularioTipo() {
-  document.querySelector("#form-tipo").reset();
-  document.querySelector("#tipo-id").value = "";
-  document.querySelector("#titulo-form-tipo").textContent = "Registrar tipo de habitación";
-  document.querySelector("#btn-guardar-tipo").textContent = "Guardar tipo de habitación";
-  document.querySelector("#btn-guardar-tipo").className = "btn btn-success btn-sm w-100";
-  document.querySelector("#btn-cancelar-edicion-tipo").classList.add("d-none");
+function resetFormularioCliente() {
+  document.querySelector("#form-cliente").reset();
+  document.querySelector("#cli-id").value = "";
+  document.querySelector("#titulo-form-cli").textContent = "Registrar cliente";
+  document.querySelector("#btn-guardar-cli").textContent = "Guardar cliente";
+  document.querySelector("#btn-guardar-cli").className = "btn btn-hotel-success btn-sm w-100 py-2";
+  document.querySelector("#btn-cancelar-edicion-cli").classList.add("d-none");
 }
 
-async function guardarTipoHabitacion(evento) {
+async function guardarCliente(evento) {
   evento.preventDefault();
-
-  const id = document.querySelector("#tipo-id").value;
+  const id = document.querySelector("#cli-id").value;
   const cuerpo = {
-    codigo: document.querySelector("#tipo-codigo").value.trim(),
-    nombre: document.querySelector("#tipo-nombre").value.trim(),
-    capacidad_maxima: Number(document.querySelector("#tipo-capacidad").value),
-    tarifa_base: Number(document.querySelector("#tipo-tarifa").value),
-    descripcion: document.querySelector("#tipo-descripcion").value.trim()
+    documento: document.querySelector("#cli-documento").value.trim(),
+    nombres: document.querySelector("#cli-nombres").value.trim(),
+    apellidos: document.querySelector("#cli-apellidos").value.trim(),
+    telefono: document.querySelector("#cli-telefono").value.trim(),
+    correo: document.querySelector("#cli-correo").value.trim(),
+    nacionalidad: document.querySelector("#cli-nacionalidad").value.trim()
   };
 
-  const metodo = id ? "PUT" : "POST";
-  const ruta = id ? `/tipos_habitacion/${id}` : "/tipos_habitacion";
-
   try {
-    const res = await fetchApi(ruta, {
-      method: metodo,
+    const res = await fetchApi(id ? `/clientes/${id}` : "/clientes", {
+      method: id ? "PUT" : "POST",
       body: JSON.stringify(cuerpo)
     });
     if (!res) return;
 
     if (res.ok) {
-      resetFormularioTipo();
-      await cargarTiposHabitacion();
-      await cargarTiposHabitacionTabla();
+      resetFormularioCliente();
+      await cargarResumenClientes();
+      await cargarClientes();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
-    mostrarAlerta(null, "Error de conexión al guardar tipo de habitación", "danger");
+    mostrarAlerta(null, "Error de conexión al guardar cliente", "danger");
   }
 }
 
-async function cambiarRapidoTipo(t) {
-  const nuevaTarifaStr = prompt(
-    `Cambio rápido (PATCH) para ${t.codigo} (${t.nombre}).\nNueva tarifa base en S/:`,
-    String(t.tarifa_base)
+async function cambiarRapidoCliente(c) {
+  const nuevoTel = prompt(
+    `Cambio rápido (PATCH) para ${c.nombres} ${c.apellidos}.\nNuevo teléfono:`,
+    c.telefono
   );
-  if (nuevaTarifaStr === null) return;
+  if (nuevoTel === null) return;
 
-  const nuevaCapStr = prompt(
-    `Nueva capacidad máxima para ${t.codigo} (1 a 20):`,
-    String(t.capacidad_maxima)
+  const nuevoCorreo = prompt(
+    `Nuevo correo electrónico para ${c.nombres} ${c.apellidos}:`,
+    c.correo
   );
-  if (nuevaCapStr === null) return;
-
-  const cuerpo = {
-    tarifa_base: Number(nuevaTarifaStr),
-    capacidad_maxima: Number(nuevaCapStr)
-  };
+  if (nuevoCorreo === null) return;
 
   try {
-    const res = await fetchApi(`/tipos_habitacion/${t.id}`, {
+    const res = await fetchApi(`/clientes/${c.id}`, {
       method: "PATCH",
-      body: JSON.stringify(cuerpo)
+      body: JSON.stringify({
+        telefono: nuevoTel.trim(),
+        correo: nuevoCorreo.trim()
+      })
     });
     if (!res) return;
 
     if (res.ok) {
-      await cargarTiposHabitacion();
-      await cargarTiposHabitacionTabla();
+      await cargarResumenClientes();
+      await cargarClientes();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
-      const detalle = Array.isArray(res.datos.errores)
-        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
-        : res.datos.mensaje;
-      mostrarAlerta(res.status, detalle, "danger");
+      mostrarAlerta(res.status, formatearError(res.datos), "danger");
     }
   } catch (error) {
     console.error(error);
-    mostrarAlerta(null, "Error de conexión al actualizar tipo de habitación", "danger");
+    mostrarAlerta(null, "Error de conexión al actualizar cliente", "danger");
   }
 }
 
-async function eliminarTipoHabitacion(t) {
-  if (!confirm(`¿Seguro que deseas eliminar lógicamente el tipo ${t.codigo} (${t.nombre})?`)) {
-    return;
-  }
-
+async function eliminarCliente(c) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente al cliente ${c.nombres} ${c.apellidos}?`)) return;
   try {
-    const res = await fetchApi(`/tipos_habitacion/${t.id}`, { method: "DELETE" });
+    const res = await fetchApi(`/clientes/${c.id}`, { method: "DELETE" });
     if (!res) return;
-
     if (res.ok) {
-      await cargarTiposHabitacion();
-      await cargarTiposHabitacionTabla();
+      await cargarResumenClientes();
+      await cargarClientes();
       mostrarAlerta(res.status, res.datos.mensaje, "success");
     } else {
       mostrarAlerta(res.status, res.datos.mensaje, "danger");
     }
   } catch (error) {
     console.error(error);
-    mostrarAlerta(null, "Error de conexión al eliminar tipo de habitación", "danger");
+    mostrarAlerta(null, "Error de conexión al eliminar cliente", "danger");
   }
 }
 
@@ -950,101 +1149,98 @@ document.querySelectorAll("#menu-pestanas .nav-link").forEach((boton) => {
   });
 });
 
+// Login y utilidades
+document.querySelector("#btn-toggle-pass")?.addEventListener("click", () => {
+  const input = document.querySelector("#login-password");
+  const icon = document.querySelector("#btn-toggle-pass i");
+  const esPassword = input.type === "password";
+  input.type = esPassword ? "text" : "password";
+  icon.className = esPassword ? "bi bi-eye-slash" : "bi bi-eye";
+});
+
+document.querySelector("#link-olvide")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  mostrarAlerta(null, "Para restablecer tu clave, comunícate con el administrador del Hotel Punta Azul.", "info");
+});
+
 document.querySelector("#form-login").addEventListener("submit", iniciarSesion);
 document.querySelector("#btn-logout").addEventListener("click", () => cerrarSesion("Sesión cerrada correctamente."));
 
-// Habitaciones
+// Helper para conectar buscador con clic + Enter
+function conectarBuscador(selInput, selBtn, selLimpiar, onBuscar) {
+  const input = document.querySelector(selInput);
+  document.querySelector(selBtn).addEventListener("click", () => onBuscar(input.value.trim()));
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      onBuscar(input.value.trim());
+    }
+  });
+  document.querySelector(selLimpiar).addEventListener("click", () => {
+    input.value = "";
+    onBuscar("");
+  });
+}
+
+// Eventos Habitaciones
 document.querySelector("#form-habitacion").addEventListener("submit", guardarHabitacion);
 document.querySelector("#btn-cancelar-edicion").addEventListener("click", resetFormularioHabitacion);
-
-document.querySelector("#btn-buscar-hab").addEventListener("click", () => {
-  busquedaActual = document.querySelector("#buscar-hab").value.trim();
+conectarBuscador("#buscar-hab", "#btn-buscar-hab", "#btn-limpiar-hab", (txt) => {
+  busquedaActual = txt;
   paginaActual = 1;
   cargarHabitaciones();
 });
-
-document.querySelector("#btn-limpiar-hab").addEventListener("click", () => {
-  document.querySelector("#buscar-hab").value = "";
-  busquedaActual = "";
-  paginaActual = 1;
-  cargarHabitaciones();
-});
-
 document.querySelector("#btn-anterior-hab").addEventListener("click", () => {
-  if (paginaActual > 1) {
-    paginaActual--;
-    cargarHabitaciones();
-  }
+  if (paginaActual > 1) { paginaActual--; cargarHabitaciones(); }
 });
-
 document.querySelector("#btn-siguiente-hab").addEventListener("click", () => {
-  if (paginaActual < totalPaginas) {
-    paginaActual++;
-    cargarHabitaciones();
-  }
+  if (paginaActual < totalPaginas) { paginaActual++; cargarHabitaciones(); }
 });
 
-// Servicios
+// Eventos Tipos de Habitación
+document.querySelector("#form-tipo").addEventListener("submit", guardarTipoHabitacion);
+document.querySelector("#btn-cancelar-edicion-tipo").addEventListener("click", resetFormularioTipo);
+conectarBuscador("#buscar-tipo", "#btn-buscar-tipo", "#btn-limpiar-tipo", (txt) => {
+  busquedaActualTipos = txt;
+  paginaActualTipos = 1;
+  cargarTiposHabitacionTabla();
+});
+document.querySelector("#btn-anterior-tipo").addEventListener("click", () => {
+  if (paginaActualTipos > 1) { paginaActualTipos--; cargarTiposHabitacionTabla(); }
+});
+document.querySelector("#btn-siguiente-tipo").addEventListener("click", () => {
+  if (paginaActualTipos < totalPaginasTipos) { paginaActualTipos++; cargarTiposHabitacionTabla(); }
+});
+
+// Eventos Servicios
 document.querySelector("#form-servicio").addEventListener("submit", guardarServicio);
 document.querySelector("#btn-cancelar-edicion-srv").addEventListener("click", resetFormularioServicio);
 document.querySelector("#btn-ver-srv").addEventListener("click", verDetalleServicio);
-
-document.querySelector("#btn-buscar-srv").addEventListener("click", () => {
-  busquedaServicios = document.querySelector("#buscar-srv").value.trim();
+conectarBuscador("#buscar-srv", "#btn-buscar-srv", "#btn-limpiar-srv", (txt) => {
+  busquedaServicios = txt;
   paginaServicios = 1;
   cargarServicios();
 });
-
-document.querySelector("#btn-limpiar-srv").addEventListener("click", () => {
-  document.querySelector("#buscar-srv").value = "";
-  busquedaServicios = "";
-  paginaServicios = 1;
-  cargarServicios();
-});
-
 document.querySelector("#btn-anterior-srv").addEventListener("click", () => {
-  if (paginaServicios > 1) {
-    paginaServicios--;
-    cargarServicios();
-  }
+  if (paginaServicios > 1) { paginaServicios--; cargarServicios(); }
 });
-
 document.querySelector("#btn-siguiente-srv").addEventListener("click", () => {
-  if (paginaServicios < totalPaginasServicios) {
-    paginaServicios++;
-    cargarServicios();
-  }
+  if (paginaServicios < totalPaginasServicios) { paginaServicios++; cargarServicios(); }
 });
 
-// Tipos de habitación
-document.querySelector("#form-tipo").addEventListener("submit", guardarTipoHabitacion);
-document.querySelector("#btn-cancelar-edicion-tipo").addEventListener("click", resetFormularioTipo);
-
-document.querySelector("#btn-buscar-tipo").addEventListener("click", () => {
-  busquedaActualTipos = document.querySelector("#buscar-tipo").value.trim();
-  paginaActualTipos = 1;
-  cargarTiposHabitacionTabla();
+// Eventos Clientes
+document.querySelector("#form-cliente").addEventListener("submit", guardarCliente);
+document.querySelector("#btn-cancelar-edicion-cli").addEventListener("click", resetFormularioCliente);
+conectarBuscador("#buscar-cli", "#btn-buscar-cli", "#btn-limpiar-cli", (txt) => {
+  busquedaClientes = txt;
+  paginaClientes = 1;
+  cargarClientes();
 });
-
-document.querySelector("#btn-limpiar-tipo").addEventListener("click", () => {
-  document.querySelector("#buscar-tipo").value = "";
-  busquedaActualTipos = "";
-  paginaActualTipos = 1;
-  cargarTiposHabitacionTabla();
+document.querySelector("#btn-anterior-cli").addEventListener("click", () => {
+  if (paginaClientes > 1) { paginaClientes--; cargarClientes(); }
 });
-
-document.querySelector("#btn-anterior-tipo").addEventListener("click", () => {
-  if (paginaActualTipos > 1) {
-    paginaActualTipos--;
-    cargarTiposHabitacionTabla();
-  }
-});
-
-document.querySelector("#btn-siguiente-tipo").addEventListener("click", () => {
-  if (paginaActualTipos < totalPaginasTipos) {
-    paginaActualTipos++;
-    cargarTiposHabitacionTabla();
-  }
+document.querySelector("#btn-siguiente-cli").addEventListener("click", () => {
+  if (paginaClientes < totalPaginasClientes) { paginaClientes++; cargarClientes(); }
 });
 
 // Inicializar según si ya existe sesión guardada
