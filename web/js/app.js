@@ -74,6 +74,8 @@ function cerrarSesion(mensaje = null, codigo = null) {
 function aplicarPermisosPorRol() {
   const bloqueForm = document.querySelector("#bloque-form-habitacion");
   const bloqueTabla = document.querySelector("#bloque-tabla-habitaciones");
+  const bloqueFormCli = document.querySelector("#bloque-form-cliente");
+  const bloqueTablaCli = document.querySelector("#bloque-tabla-clientes");
 
   const bloqueFormSrv = document.querySelector("#bloque-form-servicio");
   const bloqueTablaSrv = document.querySelector("#bloque-tabla-servicios");
@@ -84,6 +86,19 @@ function aplicarPermisosPorRol() {
   if (esAdmin()) {
     bloqueForm.classList.remove("d-none");
     bloqueTabla.className = "col-lg-8";
+
+    if (bloqueFormCli && bloqueTablaCli) {
+      bloqueFormCli.classList.remove("d-none");
+      bloqueTablaCli.className = "col-lg-8";
+    }
+  } else {
+    bloqueForm.classList.add("d-none");
+    bloqueTabla.className = "col-12";
+    if (bloqueFormCli && bloqueTablaCli) {
+      bloqueFormCli.classList.add("d-none");
+      bloqueTablaCli.className = "col-12";
+    }
+
 
     bloqueFormSrv.classList.remove("d-none");
     bloqueTablaSrv.className = "col-lg-8";
@@ -99,6 +114,7 @@ function aplicarPermisosPorRol() {
 
     bloqueFormTipo.classList.add("d-none");
     bloqueTablaTipos.className = "col-12";
+
   }
 }
 
@@ -116,10 +132,15 @@ async function mostrarPanel() {
   await cargarTiposHabitacion();
   await cargarHabitaciones();
 
+  await cargarResumenClientes();
+  await cargarClientes();
+
+
   await cargarResumenServicios();
   await cargarServicios();
 
   await cargarTiposHabitacionTabla();
+
 }
 
 // Helper centralizado para detectar 401 automáticamente en cualquier fetch
@@ -984,6 +1005,282 @@ document.querySelector("#btn-siguiente-hab").addEventListener("click", () => {
   }
 });
 
+
+// --------------------- Recurso Clientes (Ricardo Jesús Vargas Muñoz) ---------------------
+
+let paginaActualCli = 1;
+let totalPaginasCli = 1;
+let busquedaActualCli = "";
+
+async function cargarResumenClientes() {
+  const select = document.querySelector("#cli-resumen-select");
+  if (!select) return;
+  try {
+    const res = await fetchApi("/clientes/resumen");
+    if (!res || !res.ok) return;
+    select.innerHTML = `<option value="">Resumen rápido (${res.datos.datos.length} clientes)...</option>`;
+    for (const c of res.datos.datos) {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.documento} — ${c.apellidos}, ${c.nombres}`;
+      select.appendChild(opt);
+    }
+  } catch (error) {
+    console.error("Error al cargar resumen de clientes:", error);
+  }
+}
+
+async function cargarClientes() {
+  const tbody = document.querySelector("#tabla-clientes tbody");
+  if (!tbody) return;
+
+  const params = new URLSearchParams({
+    pagina: String(paginaActualCli),
+    limite: String(LIMITE_POR_PAGINA)
+  });
+  if (busquedaActualCli) params.set("buscar", busquedaActualCli);
+
+  try {
+    const res = await fetchApi(`/clientes?${params.toString()}`);
+    if (!res) return;
+
+    if (!res.ok) {
+      mostrarAlerta(res.status, res.datos.mensaje || "Error al cargar clientes", "danger");
+      return;
+    }
+
+    const { pagina, total, totalPaginas: totPags, datos } = res.datos;
+    paginaActualCli = pagina;
+    totalPaginasCli = totPags;
+
+    document.querySelector("#badge-total-cli").textContent = `${total} registros`;
+    document.querySelector("#info-pagina-cli").textContent = `Página ${pagina} de ${totPags}`;
+    document.querySelector("#btn-anterior-cli").disabled = pagina <= 1;
+    document.querySelector("#btn-siguiente-cli").disabled = pagina >= totPags;
+
+    tbody.innerHTML = "";
+    if (datos.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.className = "text-center text-body-secondary";
+      td.textContent = "No se encontraron clientes.";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    for (const c of datos) {
+      const tr = document.createElement("tr");
+
+      const tdDoc = document.createElement("td");
+      tdDoc.textContent = c.documento;
+      tr.appendChild(tdDoc);
+
+      const tdNombre = document.createElement("td");
+      tdNombre.textContent = `${c.apellidos}, ${c.nombres}`;
+      tr.appendChild(tdNombre);
+
+      const tdTel = document.createElement("td");
+      tdTel.textContent = c.telefono;
+      tr.appendChild(tdTel);
+
+      const tdCorreo = document.createElement("td");
+      tdCorreo.textContent = c.correo;
+      tr.appendChild(tdCorreo);
+
+      const tdNac = document.createElement("td");
+      tdNac.textContent = c.nacionalidad;
+      tr.appendChild(tdNac);
+
+      const tdAcc = document.createElement("td");
+      tdAcc.className = "d-flex gap-1";
+
+      if (esAdmin()) {
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn btn-outline-primary btn-sm";
+        btnEditar.textContent = "Editar";
+        btnEditar.addEventListener("click", () => cargarClienteEnFormulario(c));
+        tdAcc.appendChild(btnEditar);
+      }
+
+      const btnRapido = document.createElement("button");
+      btnRapido.type = "button";
+      btnRapido.className = "btn btn-outline-warning btn-sm";
+      btnRapido.textContent = "Rápido";
+      btnRapido.addEventListener("click", () => cambiarRapidoCliente(c));
+      tdAcc.appendChild(btnRapido);
+
+      if (esAdmin()) {
+        const btnEliminar = document.createElement("button");
+        btnEliminar.type = "button";
+        btnEliminar.className = "btn btn-outline-danger btn-sm";
+        btnEliminar.textContent = "Eliminar";
+        btnEliminar.addEventListener("click", () => eliminarCliente(c));
+        tdAcc.appendChild(btnEliminar);
+      }
+
+      tr.appendChild(tdAcc);
+      tbody.appendChild(tr);
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al listar clientes", "danger");
+  }
+}
+
+function cargarClienteEnFormulario(c) {
+  document.querySelector("#cli-id").value = c.id;
+  document.querySelector("#cli-documento").value = c.documento;
+  document.querySelector("#cli-nombres").value = c.nombres;
+  document.querySelector("#cli-apellidos").value = c.apellidos;
+  document.querySelector("#cli-telefono").value = c.telefono;
+  document.querySelector("#cli-correo").value = c.correo;
+  document.querySelector("#cli-nacionalidad").value = c.nacionalidad;
+
+  document.querySelector("#titulo-form-cli").textContent = `Editando cliente (${c.documento})`;
+  document.querySelector("#btn-guardar-cli").textContent = "Actualizar cliente";
+  document.querySelector("#btn-cancelar-cli").classList.remove("d-none");
+}
+
+function resetFormularioCliente() {
+  document.querySelector("#form-cliente").reset();
+  document.querySelector("#cli-id").value = "";
+  document.querySelector("#titulo-form-cli").textContent = "Registrar cliente";
+  document.querySelector("#btn-guardar-cli").textContent = "Guardar cliente";
+  document.querySelector("#btn-cancelar-cli").classList.add("d-none");
+}
+
+async function guardarCliente(evento) {
+  evento.preventDefault();
+  ocultarAlerta();
+
+  const id = document.querySelector("#cli-id").value;
+  const cuerpo = {
+    documento: document.querySelector("#cli-documento").value,
+    nombres: document.querySelector("#cli-nombres").value,
+    apellidos: document.querySelector("#cli-apellidos").value,
+    telefono: document.querySelector("#cli-telefono").value,
+    correo: document.querySelector("#cli-correo").value,
+    nacionalidad: document.querySelector("#cli-nacionalidad").value
+  };
+
+  const ruta = id ? `/clientes/${id}` : "/clientes";
+  const metodo = id ? "PUT" : "POST";
+
+  try {
+    const res = await fetchApi(ruta, {
+      method: metodo,
+      body: JSON.stringify(cuerpo)
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      resetFormularioCliente();
+      await cargarResumenClientes();
+      await cargarClientes();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al guardar cliente", "danger");
+  }
+}
+
+async function cambiarRapidoCliente(c) {
+  const nuevoTelefono = prompt(
+    `Cambio rápido (PATCH) para ${c.nombres} ${c.apellidos}.\nNuevo teléfono:`,
+    c.telefono
+  );
+  if (nuevoTelefono === null) return;
+
+  const nuevoCorreo = prompt(
+    `Nuevo correo para ${c.nombres} ${c.apellidos}:`,
+    c.correo
+  );
+  if (nuevoCorreo === null) return;
+
+  try {
+    const res = await fetchApi(`/clientes/${c.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        telefono: nuevoTelefono.trim(),
+        correo: nuevoCorreo.trim()
+      })
+    });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarClientes();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      const detalle = Array.isArray(res.datos.errores)
+        ? `${res.datos.mensaje}: ${res.datos.errores.join(" | ")}`
+        : res.datos.mensaje;
+      mostrarAlerta(res.status, detalle, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al actualizar cliente", "danger");
+  }
+}
+
+async function eliminarCliente(c) {
+  if (!confirm(`¿Seguro que deseas eliminar lógicamente al cliente ${c.nombres} ${c.apellidos}?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetchApi(`/clientes/${c.id}`, { method: "DELETE" });
+    if (!res) return;
+
+    if (res.ok) {
+      await cargarResumenClientes();
+      await cargarClientes();
+      mostrarAlerta(res.status, res.datos.mensaje, "success");
+    } else {
+      mostrarAlerta(res.status, res.datos.mensaje, "danger");
+    }
+  } catch (error) {
+    console.error(error);
+    mostrarAlerta(null, "Error de conexión al eliminar cliente", "danger");
+  }
+}
+
+document.querySelector("#form-cliente")?.addEventListener("submit", guardarCliente);
+document.querySelector("#btn-cancelar-cli")?.addEventListener("click", resetFormularioCliente);
+
+document.querySelector("#btn-buscar-cli")?.addEventListener("click", () => {
+  busquedaActualCli = document.querySelector("#buscar-cli").value.trim();
+  paginaActualCli = 1;
+  cargarClientes();
+});
+
+document.querySelector("#btn-limpiar-cli")?.addEventListener("click", () => {
+  document.querySelector("#buscar-cli").value = "";
+  busquedaActualCli = "";
+  paginaActualCli = 1;
+  cargarClientes();
+});
+
+document.querySelector("#btn-anterior-cli")?.addEventListener("click", () => {
+  if (paginaActualCli > 1) {
+    paginaActualCli--;
+    cargarClientes();
+  }
+});
+
+document.querySelector("#btn-siguiente-cli")?.addEventListener("click", () => {
+  if (paginaActualCli < totalPaginasCli) {
+    paginaActualCli++;
+    cargarClientes();
+
 // Servicios
 document.querySelector("#form-servicio").addEventListener("submit", guardarServicio);
 document.querySelector("#btn-cancelar-edicion-srv").addEventListener("click", resetFormularioServicio);
@@ -1044,6 +1341,7 @@ document.querySelector("#btn-siguiente-tipo").addEventListener("click", () => {
   if (paginaActualTipos < totalPaginasTipos) {
     paginaActualTipos++;
     cargarTiposHabitacionTabla();
+
   }
 });
 
